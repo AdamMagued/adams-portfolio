@@ -21,14 +21,12 @@ try {
 <div id="site-intro" role="status" aria-live="polite" aria-label="Loading portfolio">
   <canvas id="site-intro-canvas" aria-hidden="true"></canvas>
   <p id="site-intro-copy">loading some things</p>
-  <button type="button" id="site-intro-skip" aria-label="Skip intro animation">skip</button>
 </div>
 <script>
 (() => {
   const overlay = document.getElementById('site-intro');
   const canvas = document.getElementById('site-intro-canvas');
   const copyEl = document.getElementById('site-intro-copy');
-  const skipBtn = document.getElementById('site-intro-skip');
   if (!overlay || !canvas || !copyEl) return;
 
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -57,7 +55,7 @@ try {
 
   const lines = ['loading some things', 'i hope it loads', "it's vercel i promise"];
   const STEP_MS = 3000;
-  const MIN_DURATION = 2200;
+  const MIN_DURATION = 1500;
   const MIN_STAGE_HOLD = 2000;
   const MAX_DURATION = 10000;
   let stageIdx = 0;
@@ -160,7 +158,6 @@ try {
     releaseIntro();
   }
 
-  skipBtn?.addEventListener('click', finishIntro);
   window.addEventListener('keydown', e => {
     if (!released && e.key === 'Escape') finishIntro();
   }, { once: true });
@@ -199,7 +196,11 @@ try {
     </a>
     <a href="/university-projects">
       <svg class="nav-tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.2 4.4q0-1.2 1.2-1.2h3l1.4 1.4h4.8q1.2 0 1.2 1.2v6.6q0 1.1-1.1 1.1H3.3q-1.1 0-1.1-1.1Z"/><path d="M2.4 7.1h11.2"/></svg>
-      <span>University projects</span>
+      <span class="nav-label-full">University projects</span><span class="nav-label-short">Projects</span>
+    </a>
+    <a href="/internships" class="nav-internships-tab">
+      <svg class="nav-tab-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.2" y="4.8" width="11.6" height="8.4" rx="1.4"/><path d="M5.6 4.8V3.6q0-.9.9-.9h3q.9 0 .9.9v1.2M2.2 8.2h11.6"/></svg>
+      <span>Internships</span>
     </a>
     <svg class="nav-rule" viewBox="0 0 88 6" aria-hidden="true"><path d="M2 3Q24 1.5 46 3.2T86 2.5"/></svg>
     <div class="nav-connect" aria-label="Connect and resume">
@@ -353,6 +354,19 @@ try {
           <span class="link-copy">
             <h2>University projects</h2>
             <p>Games, systems, and database projects from GUC.</p>
+          </span>
+          <span class="link-arrow" aria-hidden="true">→</span>
+        </a>
+        <a class="ink-hover-box mobile-internships-link" href="/internships">
+          <svg class="link-sketch" viewBox="0 0 56 44" aria-hidden="true">
+            <path class="sketch-fold" d="M21 15v-3.5q0-2.5 2.5-2.5h9q2.5 0 2.5 2.5V15"/>
+            <path class="sketch-paper" d="M9 16Q28 14.8 47 16l.5 20q-19.5 1.2-39 0Z"/>
+            <path class="sketch-soft" d="M9.5 24Q28 25.5 47 24"/>
+            <rect x="25.5" y="22.4" width="5" height="3.6" rx="1" class="sketch-paper"/>
+          </svg>
+          <span class="link-copy">
+            <h2>Internships</h2>
+            <p>DAF Holding, AvidBeam, and NBK Egypt.</p>
           </span>
           <span class="link-arrow" aria-hidden="true">→</span>
         </a>
@@ -812,6 +826,9 @@ try {
           </article>
         </section>
       </div>
+    </section>
+    <section id="readme-internships" aria-labelledby="internships-page-title" hidden>
+      <h1 id="internships-page-title">Internships</h1>
     </section>
     <section id="readme-resume" aria-labelledby="resume-heading" hidden>
       <div class="resume-head">
@@ -1380,17 +1397,14 @@ try {
   const skyRays = skyDay?.querySelector('.sky-rays');
   const skyStars = skyNight?.querySelector('.sky-stars');
   const themeLabel = themeToggle.querySelector('.theme-label');
-  let activeWipeRaf = 0;
-  let activeEinkNodes = [];
-  let activeEinkAnims = [];
+  let activeFloodTimer = 0;
+  let activeFloodNodes = [];
 
   function cleanupEinkRefresh() {
-    cancelAnimationFrame(activeWipeRaf);
-    activeWipeRaf = 0;
-    activeEinkAnims.forEach(a => a.cancel());
-    activeEinkAnims = [];
-    activeEinkNodes.forEach(el => el.remove());
-    activeEinkNodes = [];
+    clearInterval(activeFloodTimer);
+    activeFloodTimer = 0;
+    activeFloodNodes.forEach(el => el.remove());
+    activeFloodNodes = [];
     themeLabel.textContent = root.dataset.theme === 'dark' ? 'Dark mode' : 'Light mode';
   }
 
@@ -1493,25 +1507,25 @@ try {
 
     if (!shouldAnimate || !oldLayer) return;
 
-    const vw = window.innerWidth;
-    const endPx = vw + 6;
-    const toggleRect = themeToggle.getBoundingClientRect();
-    const STEPS = 20;
-    const SWEEP_MS = 740;
-    const hitDelay = Math.round(Math.max(0, Math.min(0.86, toggleRect.left / endPx)) * SWEEP_MS * 0.85);
+    const r = themeToggle.getBoundingClientRect();
+    const ox = r.left + r.width * 0.5;
+    const oy = r.top + r.height * 0.5;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const inkColor = dark ? '#111110' : '#ffffff';
 
-    // 1. Outgoing sun/moon arcs inside the old snapshot toggle; incoming icon settles right as the sweep uncovers the live toggle
+    // Original sun/moon arc, stars/rays, and horizon animation
     const cloneToggle = oldLayer.querySelector('.theme-toggle');
     const oldOutgoing = cloneToggle?.querySelector(dark ? '.sky-day' : '.sky-night');
     const incoming = dark ? skyNight : skyDay;
     if (oldOutgoing) {
-      activeEinkAnims.push(oldOutgoing.animate([
+      oldOutgoing.animate([
         { offset: 0,    opacity: 1, transform: 'rotate(0deg)' },
         { offset: .22,  opacity: 1, transform: 'rotate(-14deg) translate(0px, 2px) scale(1.03, .97)' },
         { offset: .52,  opacity: 1, transform: 'rotate(-44deg) translate(-1px, 5px)' },
         { offset: .80,  opacity: .55, transform: 'rotate(-86deg) translate(-1px, 4px)' },
         { offset: 1,    opacity: 0, transform: 'rotate(-118deg)' }
-      ].map(f => ({ ...f, easing: 'steps(1, end)' })), { duration: Math.max(280, hitDelay), fill: 'forwards' }));
+      ].map(f => ({ ...f, easing: 'steps(1, end)' })), { duration: 280, fill: 'forwards' });
     }
     if (incoming) {
       incoming.animate([
@@ -1521,23 +1535,22 @@ try {
         { offset: .68,  opacity: 1, transform: 'rotate(12deg) translate(-1px, 1px)' },
         { offset: .86,  opacity: 1, transform: 'rotate(-3deg) translate(0px, -1px) scale(.98, 1.02)' },
         { offset: 1,    opacity: 1, transform: 'rotate(0deg)' }
-      ].map(f => ({ ...f, easing: 'steps(1, end)' })), { duration: 420, delay: Math.max(120, hitDelay - 40), fill: 'backwards' });
+      ].map(f => ({ ...f, easing: 'steps(1, end)' })), { duration: 420, delay: 90, fill: 'backwards' });
     }
-    const riseDelay = Math.max(180, hitDelay + 120);
     if (dark && skyStars) {
       skyStars.animate([
         { offset: 0,   opacity: 0, transform: 'scale(.45) rotate(-12deg)' },
         { offset: .48, opacity: 1, transform: 'scale(1.18) rotate(8deg)' },
         { offset: .78, opacity: 1, transform: 'scale(.92) rotate(-3deg)' },
         { offset: 1,   opacity: 1, transform: 'scale(1) rotate(0deg)' }
-      ].map(f => ({ ...f, easing: 'steps(1, end)' })), { duration: 280, delay: riseDelay, fill: 'backwards' });
+      ].map(f => ({ ...f, easing: 'steps(1, end)' })), { duration: 280, delay: 180, fill: 'backwards' });
     } else if (!dark && skyRays) {
       skyRays.animate([
         { offset: 0,   opacity: .35, transform: 'scale(.72)' },
         { offset: .50, opacity: 1, transform: 'scale(1.08)' },
         { offset: .82, opacity: 1, transform: 'scale(.96)' },
         { offset: 1,   opacity: 1, transform: 'scale(1)' }
-      ].map(f => ({ ...f, easing: 'steps(1, end)' })), { duration: 280, delay: riseDelay, fill: 'backwards' });
+      ].map(f => ({ ...f, easing: 'steps(1, end)' })), { duration: 280, delay: 180, fill: 'backwards' });
     }
     if (skyHorizon) {
       const hFrames = dark ? [
@@ -1549,44 +1562,97 @@ try {
         { offset: .46, stroke: '#93c5fd', opacity: .75, d: 'path("M11 48q10-3 21-3t24 1")' },
         { offset: .86, stroke: 'currentColor', opacity: 1, d: 'path("M11 47q10-4 21-3t24 0")' }
       ];
-      skyHorizon.animate(hFrames.map(f => ({ ...f, easing: 'steps(1, end)' })), { duration: 360, delay: Math.max(80, hitDelay - 20), fill: 'none' });
+      skyHorizon.animate(hFrames.map(f => ({ ...f, easing: 'steps(1, end)' })), { duration: 360, delay: 80, fill: 'none' });
     }
 
-    // 2. Clean #16 E-Ink discrete display refresh (20-step monochrome bar sweeping past the right edge)
-    const scanHead = document.createElement('div');
-    scanHead.className = 'eink-scan-head';
-    scanHead.setAttribute('aria-hidden', 'true');
-    scanHead.style.background = dark ? '#f3f3f2' : '#111110';
-    document.body.append(scanHead);
-    activeEinkNodes.push(oldLayer, scanHead);
+    // Direct-reveal jagged ink wave originating from the sun/moon toggle
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.cssText = 'position:fixed;inset:0;width:0;height:0;pointer-events:none;';
+    const maskId = 'ink-flood-mask-' + Date.now();
+    const mask = document.createElementNS(ns, 'mask');
+    mask.setAttribute('id', maskId);
+    mask.setAttribute('maskUnits', 'userSpaceOnUse');
+    mask.setAttribute('x', '0');
+    mask.setAttribute('y', '0');
+    mask.setAttribute('width', String(w));
+    mask.setAttribute('height', String(h));
 
-    const t0 = performance.now();
-    let lastStep = -1;
+    const maskBg = document.createElementNS(ns, 'rect');
+    maskBg.setAttribute('x', '0');
+    maskBg.setAttribute('y', '0');
+    maskBg.setAttribute('width', String(w));
+    maskBg.setAttribute('height', String(h));
+    maskBg.setAttribute('fill', 'white');
+    mask.append(maskBg);
 
-    function tickEink(now) {
-      const raw = Math.min(1, (now - t0) / SWEEP_MS);
-      const step = raw >= 1 ? STEPS : Math.floor(raw * STEPS);
+    const maskHole = document.createElementNS(ns, 'path');
+    maskHole.setAttribute('fill', 'black');
+    mask.append(maskHole);
+    svg.append(mask);
+    document.body.append(svg);
 
-      if (step !== lastStep) {
-        lastStep = step;
-        const px = (step / STEPS) * endPx;
-        const pct = Math.min(100, (px / vw) * 100);
-        if (pct >= 100) {
-          oldLayer.remove();
-        } else {
-          oldLayer.style.clipPath = `inset(0 0 0 ${pct.toFixed(3)}%)`;
-          if (oldLayer.scrollTop !== window.scrollY) oldLayer.scrollTop = window.scrollY;
+    oldLayer.style.mask = `url(#${maskId})`;
+    oldLayer.style.webkitMask = `url(#${maskId})`;
+
+    const c = document.createElement('canvas');
+    c.className = 'theme-ink-flood';
+    c.setAttribute('aria-hidden', 'true');
+    document.body.append(c);
+    activeFloodNodes.push(oldLayer, svg, c);
+
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    c.width = Math.max(1, Math.round(w * dpr));
+    c.height = Math.max(1, Math.round(h * dpr));
+    const ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const R = Math.hypot(Math.max(ox, w - ox), Math.max(oy, h - oy)) * 1.15;
+    const steps = 8;
+    const TAU = Math.PI * 2;
+    let k = 0;
+
+    activeFloodTimer = window.setInterval(() => {
+      k++;
+      const frac = k / steps;
+      const rad = R * Math.pow(frac, 1.18);
+
+      const pts = [];
+      const N = 40;
+      for (let a = 0; a < N; a++) {
+        const an = (a / N) * TAU;
+        const rr = rad * (0.86 + Math.random() * 0.28);
+        pts.push(`${(ox + Math.cos(an) * rr).toFixed(1)} ${(oy + Math.sin(an) * rr).toFixed(1)}`);
+      }
+      maskHole.setAttribute('d', `M${pts[0]} L${pts.slice(1).join(' L')} Z`);
+
+      ctx.clearRect(0, 0, w, h);
+      if (k < steps) {
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = inkColor;
+        for (let i = 0; i < 64 + k * 14; i++) {
+          const an = Math.random() * TAU;
+          const d = rad * (0.82 + Math.random() * 0.3);
+          const x = ox + Math.cos(an) * d;
+          const y = oy + Math.sin(an) * d;
+          ctx.lineWidth = 2 + Math.random() * 14;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.quadraticCurveTo(
+            x + (Math.random() - 0.5) * 70,
+            y + (Math.random() - 0.5) * 70,
+            x + (Math.random() - 0.5) * 105,
+            y + (Math.random() - 0.5) * 105
+          );
+          ctx.stroke();
         }
-        scanHead.style.transform = `translate3d(${px.toFixed(1)}px, 0, 0)`;
       }
 
-      if (step < STEPS) {
-        activeWipeRaf = requestAnimationFrame(tickEink);
-      } else {
+      if (k >= steps) {
         cleanupEinkRefresh();
       }
-    }
-    activeWipeRaf = requestAnimationFrame(tickEink);
+    }, 1000 / 11);
   }
 
   themeToggle.addEventListener('click', event => {
@@ -1877,8 +1943,31 @@ try {
     '/': 'intro',
     '/open-source': 'source',
     '/university-projects': 'university',
+    '/internships': 'internships',
     '/resume': 'resume'
   };
+  const mobileMq = matchMedia('(max-width: 780px)');
+  const inlineInternshipsSection = root.querySelector('#readme-intro .readme-internships');
+  const mobileInternshipsSection = document.getElementById('readme-internships');
+  const internshipRowsEl = root.querySelector('.internship-rows');
+  let currentPage = '';
+  function syncInternshipsPlacement() {
+    if (!internshipRowsEl || !inlineInternshipsSection || !mobileInternshipsSection) return;
+    if (mobileMq.matches) {
+      if (internshipRowsEl.parentElement !== mobileInternshipsSection) {
+        mobileInternshipsSection.append(internshipRowsEl);
+      }
+    } else {
+      if (internshipRowsEl.parentElement !== inlineInternshipsSection) {
+        inlineInternshipsSection.append(internshipRowsEl);
+      }
+      if (currentPage === '/internships') {
+        showPage('/', true, false);
+      }
+    }
+  }
+  syncInternshipsPlacement();
+  mobileMq.addEventListener('change', syncInternshipsPlacement);
   const resumeFrame = document.getElementById('resume-pdf-frame');
   const resumePrintBtn = document.getElementById('resume-print-btn');
   function syncResumeMode() {
@@ -1910,7 +1999,6 @@ try {
     return pages[raw] ? raw : '/';
   }
 
-  let currentPage = '';
   function showPage(nextPath, push = false, animateChrome = false) {
     const page = pages[nextPath] ? nextPath : '/';
     if (push) {

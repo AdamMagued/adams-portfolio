@@ -204,6 +204,12 @@ button { cursor: pointer; }
 
 
 
+#portfolio-readme nav > a.nav-internships-tab,
+.nav-label-short,
+#portfolio-readme .readme-links a.mobile-internships-link {
+  display: none;
+}
+
 .nav-rule {
   display: block;
   width: 84px;
@@ -699,7 +705,7 @@ dialog > .portal-focus-ring { position: absolute; }
   transform: translateY(-2.5px) rotate(4deg);
 }
 #portfolio-readme .readme-links h2 {
-  font-size: 22px;
+  font-size: 19px;
 }
 #portfolio-readme #readme-intro .readme-links p {
   color: var(--muted);
@@ -2372,48 +2378,77 @@ dialog > .portal-focus-ring { position: absolute; }
   #portfolio-readme {
     position: relative;
     grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-    padding-top: 20px;
-    padding-bottom: 44px;
-    padding-right: clamp(18px, 4.5vw, 52px);
+    align-content: start;
+    gap: 32px;
+    padding: 20px 20px 64px;
   }
   #portfolio-readme .theme-toggle {
     position: absolute;
-    top: 14px;
-    right: 14px;
+    top: 15px;
+    right: 16px;
+    min-width: auto;
+    padding: 2px;
+  }
+  #portfolio-readme .theme-toggle .theme-label {
+    display: none;
+  }
+  .theme-sky-stage {
+    width: 32px;
   }
   #portfolio-readme nav {
     position: static;
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     margin-left: 0;
-    padding-right: 76px;
+    padding-right: 42px;
   }
   #portfolio-readme nav > a {
-    padding: 6px 10px;
-    border-radius: 9px;
-    font-size: 12.5px;
-    gap: 5px;
+    padding: 5px 7.5px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    gap: 4px;
+  }
+  #portfolio-readme nav > a.nav-internships-tab {
+    display: flex;
+  }
+  .nav-label-full { display: none; }
+  .nav-label-short { display: inline; }
+  #portfolio-readme .readme-links a.mobile-internships-link {
+    display: grid;
+  }
+  #portfolio-readme #readme-intro .readme-internships {
+    display: none;
+  }
+  #portfolio-readme #readme-internships .internship-rows {
+    margin-top: 24px;
   }
   #portfolio-readme .nav-tab-icon {
-    width: 12px;
-    height: 12px;
+    display: none;
   }
   .nav-rule { display: none; }
   .intro-mobile-head {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 8px 12px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+  }
+  #portfolio-readme h1 {
+    font-size: clamp(38px, 10.6vw, 48px);
+    line-height: 1.03;
+    letter-spacing: -.055em;
+  }
+  #portfolio-readme #readme-intro .readme-summary {
+    margin-top: 18px;
+    font-size: 16px;
+    line-height: 1.5;
   }
   .intro-mobile-head .nav-connect {
     display: flex;
     align-items: center;
     flex-wrap: nowrap;
-    gap: 10px;
+    gap: 24px;
     min-height: 0;
     margin-top: 2px;
   }
@@ -2421,12 +2456,12 @@ dialog > .portal-focus-ring { position: absolute; }
   .intro-mobile-head a.nav-connect-card:is(:hover, :focus-visible) {
     position: relative;
     display: inline-flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    gap: 7px;
     height: auto;
-    padding: 2px;
+    padding: 4px 2px;
     border: 0 !important;
     border-radius: 0 !important;
     background: transparent !important;
@@ -2434,37 +2469,109 @@ dialog > .portal-focus-ring { position: absolute; }
     color: var(--ink);
     text-decoration: none;
   }
-  .intro-mobile-head .connect-github { width: 40px; height: 40px; }
-  .intro-mobile-head .connect-linkedin { width: 38px; height: 38px; }
-  .intro-mobile-head .connect-gmail { width: 42px; height: 31px; }
-  .intro-mobile-head .connect-sketch { width: 33px; height: 28px; }
+  .intro-mobile-head .connect-github { width: 34px; height: 34px; }
+  .intro-mobile-head .connect-linkedin { width: 33px; height: 33px; }
+  .intro-mobile-head .connect-gmail { width: 36px; height: 27px; }
+  .intro-mobile-head .connect-sketch { width: 31px; height: 27px; }
   .intro-mobile-head a.nav-connect-card:not(:last-child) .connect-copy { display: none; }
   .intro-mobile-head .connect-copy { align-items: center; gap: 0; }
   .intro-mobile-head .connect-copy strong {
-    font-size: 9.5px;
+    font-size: 14px;
     font-weight: 500;
-    line-height: 1.05;
-    letter-spacing: 0;
+    line-height: 1;
+    letter-spacing: -.01em;
     color: var(--muted);
   }
   .intro-mobile-head a.nav-connect-card[data-copy-email][data-copied="true"] .connect-copy {
     display: flex;
     position: absolute;
     left: 50%;
-    top: 100%;
+    top: calc(100% + 4px);
     transform: translateX(-50%);
-    margin-top: 2px;
     pointer-events: none;
   }
   .intro-mobile-head a.nav-connect-card[data-copy-email][data-copied="true"] .connect-copy strong {
+    font-size: 11px;
     color: var(--ink);
     font-weight: 600;
+    white-space: nowrap;
   }
   .intro-mobile-head .connect-copy small { display: none; }
-  .theme-sky-stage { width: 44px; }
+  #portfolio-readme .readme-links {
+    margin-top: 32px;
+    gap: 4px;
+    border-top: 1px solid color-mix(in srgb, var(--edge) 75%, transparent);
+  }
+  #portfolio-readme .readme-links a {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    gap: 15px;
+    padding: 20px 10px;
+    margin-inline: -10px;
+    border-radius: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--edge) 75%, transparent);
+  }
+  .link-sketch {
+    width: 48px;
+    height: 38px;
+  }
   #portfolio-readme .readme-links .link-copy {
     grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
+    gap: 4px;
+  }
+  #portfolio-readme .readme-links h2 {
+    font-size: 19px;
+  }
+  #portfolio-readme #readme-intro .readme-links p {
+    font-size: 14.5px;
+    line-height: 1.45;
+  }
+  .os-mini-coin {
+    width: 20px;
+    height: 20px;
+  }
+  .os-mini-coin svg {
+    width: 12px;
+    height: 12px;
+  }
+  #portfolio-readme .readme-internships {
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid var(--edge);
+  }
+  .internships-divider {
+    display: none;
+  }
+  #portfolio-readme .readme-internships h2 {
+    font-size: 19px;
+  }
+  #portfolio-readme .internship-rows {
+    margin-top: 10px;
+  }
+  #portfolio-readme .internship-rows details + details {
+    margin-top: 2px;
+  }
+  #portfolio-readme .internship-rows summary {
+    min-height: 46px;
+    gap: 11px;
+    padding: 9px 8px;
+    margin-inline: -8px;
+  }
+  #portfolio-readme .company-mark {
+    width: 32px;
+    height: 32px;
+  }
+  #portfolio-readme .company-mark-daf {
+    background-size: 68px 36px;
+    background-position: -3px -2px;
+  }
+  #portfolio-readme .internship-rows strong {
+    font-size: 14px;
+  }
+  #portfolio-readme .internship-rows small {
+    font-size: 13px;
+  }
+  #portfolio-readme .internship-rows time {
+    font-size: 11px;
   }
 }
 @media (max-width: 560px) {
@@ -2497,48 +2604,19 @@ dialog > .portal-focus-ring { position: absolute; }
   }
 }
 @media (max-width: 500px) {
-  #portfolio-readme h1 {
-    font-size: clamp(23px, 6.0vw, 30px);
-  }
-  .intro-mobile-head {
-    gap: 6px 9px;
-  }
-  .intro-mobile-head .nav-connect {
-    gap: 6px;
-  }
-  .intro-mobile-head .connect-github { width: 35px; height: 35px; }
-  .intro-mobile-head .connect-linkedin { width: 34px; height: 34px; }
-  .intro-mobile-head .connect-gmail { width: 37px; height: 28px; }
-  .intro-mobile-head .connect-sketch { width: 29px; height: 25px; }
   #portfolio-readme nav { gap: 4px; }
-  #portfolio-readme nav > a { padding: 5px 8px; font-size: 11.5px; }
-  #portfolio-readme .nav-tab-icon { display: none; }
-  #portfolio-readme .readme-links a {
-    grid-template-columns: 44px minmax(0, 1fr) auto;
-    gap: 11px;
-    padding: 11px 10px;
-    margin-inline: -10px;
-  }
-  .link-sketch { width: 44px; height: 36px; }
-  #portfolio-readme .internship-rows summary {
-    column-gap: 9px;
-    padding-inline: 10px;
-    margin-inline: -10px;
-  }
-  #portfolio-readme .internship-rows time {
-    font-size: 11px;
-  }
+  #portfolio-readme nav > a { padding: 5px 7px; font-size: 11px; }
   #portfolio-readme .internship-rows ul {
     margin-left: 14px;
-    padding-left: 24px;
+    padding-left: 22px;
   }
   #portfolio-readme .uni-card {
-    grid-template-columns: 42px minmax(0, 1fr);
+    grid-template-columns: 40px minmax(0, 1fr);
     gap: 11px;
-    padding-inline: 10px;
-    margin-inline: -10px;
+    padding-inline: 8px;
+    margin-inline: -8px;
   }
-  .uni-sketch { width: 42px; height: 34px; }
+  .uni-sketch { width: 40px; height: 32px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -2599,27 +2677,19 @@ dialog > .portal-focus-ring { position: absolute; }
   from { opacity: .28; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
 }
-#site-intro-skip {
-  position: fixed;
-  right: 22px;
-  bottom: 20px;
-  border: 0;
-  padding: 6px 10px;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--muted);
-  font: 500 12px/1 var(--font-sans);
-  opacity: .55;
-  transition: opacity 140ms ease, background-color 140ms ease, color 140ms ease;
-}
-#site-intro-skip:hover {
-  opacity: 1;
-  color: var(--ink);
-  background: var(--surface);
-}
 @media (prefers-reduced-motion: reduce) {
   #site-intro { display: none !important; }
 }
 @media print {
   #site-intro { display: none !important; }
+}
+
+/* ---------- 11fps Monochrome Ink Theme Wave ---------- */
+.theme-ink-flood {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 99992;
+  pointer-events: none;
 }
