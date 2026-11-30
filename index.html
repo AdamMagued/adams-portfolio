@@ -1,0 +1,2415 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adam Magued</title>
+<script>
+try {
+  if (localStorage.getItem('portfolio-preview-theme') === 'dark') {
+    document.documentElement.dataset.theme = 'dark';
+  }
+} catch {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/design.css?v=3">
+</head>
+<body>
+<div id="site-intro" role="status" aria-live="polite" aria-label="Loading portfolio">
+  <canvas id="site-intro-canvas" aria-hidden="true"></canvas>
+  <p id="site-intro-copy">loading some things</p>
+  <button type="button" id="site-intro-skip" aria-label="Skip intro animation">skip</button>
+</div>
+<script>
+(() => {
+  const overlay = document.getElementById('site-intro');
+  const canvas = document.getElementById('site-intro-canvas');
+  const copyEl = document.getElementById('site-intro-copy');
+  const skipBtn = document.getElementById('site-intro-skip');
+  if (!overlay || !canvas || !copyEl) return;
+
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const listeners = [];
+  let released = false;
+  window.__onPortfolioIntroDone = fn => {
+    if (released) fn();
+    else listeners.push(fn);
+  };
+
+  function releaseIntro() {
+    if (released) return;
+    released = true;
+    while (listeners.length) {
+      try { listeners.shift()(); } catch {}
+    }
+    overlay.classList.add('is-exiting');
+    window.setTimeout(() => overlay.remove(), 480);
+  }
+
+  if (reduce) {
+    overlay.remove();
+    released = true;
+    return;
+  }
+
+  const lines = ['loading some things', 'i hope it loads', "it's vercel i promise"];
+  let stageIdx = 0;
+  let raf = 0;
+  const tStart = performance.now();
+  const DURATION = 3000;
+
+  const h = n => {
+    const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+    return s - Math.floor(s);
+  };
+
+  function drawLassoKnot(t) {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const pw = Math.round(rect.width * dpr);
+    const ph = Math.round(rect.height * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, rect.width, rect.height);
+
+    const cs = getComputedStyle(document.documentElement);
+    const ink = cs.getPropertyValue('--ink').trim() || '#151514';
+    const dark = document.documentElement.dataset.theme === 'dark';
+    const accent = dark ? '#eac54f' : '#e3b341';
+    const cx = rect.width * 0.5;
+    const cy = rect.height * 0.5;
+    const f = Math.floor(t * 11);
+    const r = Math.min(rect.width, rect.height) * 0.22;
+
+    // Central dense scribbled ball core
+    for (let i = 0; i < 24; i++) {
+      const k = f * 37 + i * 13;
+      ctx.beginPath();
+      ctx.strokeStyle = i % 7 === 0 ? accent : ink;
+      ctx.globalAlpha = 0.35 + h(k) * 0.58;
+      ctx.lineWidth = 0.95 + h(k + 2) * 1.8;
+      ctx.lineCap = 'round';
+      const a0 = h(k + 1) * Math.PI * 2;
+      const r0 = r * (0.25 + h(k + 3) * 0.85);
+      ctx.moveTo(cx + Math.cos(a0) * r0, cy + Math.sin(a0) * r0);
+      for (let s = 1; s <= 3; s++) {
+        ctx.quadraticCurveTo(
+          cx + (h(k + s * 5) - 0.5) * r * 2.1,
+          cy + (h(k + s * 7) - 0.5) * r * 2.1,
+          cx + (h(k + s * 11) - 0.5) * r * 1.8,
+          cy + (h(k + s * 13) - 0.5) * r * 1.8
+        );
+      }
+      ctx.stroke();
+    }
+
+    // Overgrown reckless pen lasso loops (#09)
+    for (let i = 0; i < 9; i++) {
+      const k = f * 29 + i * 13;
+      const a = h(k) * Math.PI * 2;
+      const lx = cx + Math.cos(a) * r * (1.25 + h(k + 1) * 1.15);
+      const ly = cy + Math.sin(a) * r * (0.95 + h(k + 2) * 0.95);
+      ctx.beginPath();
+      ctx.strokeStyle = i % 3 === 0 ? accent : ink;
+      ctx.lineWidth = 1.25 + h(k + 3) * 1.3;
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.52 + h(k + 4) * 0.44;
+      ctx.moveTo(cx, cy);
+      ctx.bezierCurveTo(
+        lx + (h(k + 5) - 0.5) * 62, ly + (h(k + 6) - 0.5) * 56,
+        lx - (h(k + 7) - 0.5) * 62, ly - (h(k + 8) - 0.5) * 56,
+        cx + (h(k + 9) - 0.5) * 22, cy + (h(k + 10) - 0.5) * 22
+      );
+      ctx.stroke();
+    }
+
+    // Stray fountain-pen splatter flecks
+    for (let i = 0; i < 10; i++) {
+      const a = h(f * 31 + i * 7) * Math.PI * 2;
+      const d = (0.45 + h(f * 17 + i * 13) * 1.35) * r;
+      ctx.fillStyle = i % 4 === 0 ? accent : ink;
+      ctx.globalAlpha = 0.25 + h(i + f * 3) * 0.65;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 0.8 + h(f + i) * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function finishIntro() {
+    window.cancelAnimationFrame(raf);
+    releaseIntro();
+  }
+
+  skipBtn?.addEventListener('click', finishIntro);
+  window.addEventListener('keydown', e => {
+    if (!released && e.key === 'Escape') finishIntro();
+  }, { once: true });
+
+  function tick(now) {
+    const elapsed = now - tStart;
+    const nextIdx = elapsed < 1000 ? 0 : elapsed < 2000 ? 1 : 2;
+    if (nextIdx !== stageIdx) {
+      stageIdx = nextIdx;
+      copyEl.classList.remove('is-swapping');
+      void copyEl.offsetWidth;
+      copyEl.textContent = lines[nextIdx];
+      copyEl.classList.add('is-swapping');
+    }
+    drawLassoKnot(now * 0.001);
+    if (elapsed >= DURATION) {
+      finishIntro();
+      return;
+    }
+    raf = window.requestAnimationFrame(tick);
+  }
+  raf = window.requestAnimationFrame(tick);
+})();
+</script>
+<div id="portfolio-readme" data-theme="light">
+  <nav aria-label="Portfolio sections">
+    <a href="/" class="current">
+      <svg class="nav-tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.2h5.2L12.8 5.8V13.8H4Z"/><path d="M9 2.2v3.8h3.8"/><path d="M6.2 8.5h4.2m-4.2 2.6h2.8"/></svg>
+      <span>README.md</span>
+    </a>
+    <a href="/open-source">
+      <svg class="nav-tab-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4.8" cy="4.2" r="1.5"/><circle cx="4.8" cy="11.8" r="1.5"/><circle cx="11.5" cy="9.6" r="1.5"/><path d="M4.8 5.7v4.6M11.5 8.1q0-3.3-5.2-3.8"/></svg>
+      <span>Open source</span>
+    </a>
+    <a href="/university-projects">
+      <svg class="nav-tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.2 4.4q0-1.2 1.2-1.2h3l1.4 1.4h4.8q1.2 0 1.2 1.2v6.6q0 1.1-1.1 1.1H3.3q-1.1 0-1.1-1.1Z"/><path d="M2.4 7.1h11.2"/></svg>
+      <span>University projects</span>
+    </a>
+    <svg class="nav-rule" viewBox="0 0 88 6" aria-hidden="true"><path d="M2 3Q24 1.5 46 3.2T86 2.5"/></svg>
+    <div class="nav-connect" aria-label="Connect and resume">
+      <a class="nav-connect-card" href="https://github.com/AdamMagued" target="_blank" rel="noopener" aria-label="GitHub profile (AdamMagued)">
+        <svg class="connect-icon connect-github" viewBox="-1 -1 26 26" aria-hidden="true">
+          <path fill="currentColor" d="M12 .6C5.7.6.6 5.7.6 12c0 5 3.3 9.3 7.8 10.8.6.1.8-.2.8-.6v-2.1c-3.2.7-3.8-1.5-3.8-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.5-.3-5.2-1.3-5.2-5.6 0-1.2.4-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2.9-.3 1.9-.4 2.9-.4s2 .1 2.9.4c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.3-5.2 5.6.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6 4.5-1.5 7.8-5.8 7.8-10.8C23.4 5.7 18.3.6 12 .6Z"/>
+        </svg>
+        <span class="connect-copy">
+          <strong>GitHub</strong>
+          <small>@AdamMagued</small>
+        </span>
+      </a>
+      <a class="nav-connect-card" href="https://www.linkedin.com/in/adam-magued-895314381" target="_blank" rel="noopener" aria-label="LinkedIn profile">
+        <svg class="connect-icon connect-linkedin" viewBox="-1.6 -1.6 27.2 27.2" aria-hidden="true">
+          <path fill="currentColor" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+        </svg>
+        <span class="connect-copy">
+          <strong>LinkedIn</strong>
+          <small>adam-magued</small>
+        </span>
+      </a>
+      <a class="nav-connect-card" href="mailto:adamismailmageud@gmail.com" data-copy-email="adamismailmageud@gmail.com" aria-label="Email Adam Magued">
+        <svg class="connect-icon connect-gmail" viewBox="0.4 3.5 23.2 17" aria-hidden="true">
+          <path fill="#4285F4" d="M3.1 19.9H6.3V12.7L1.5 9.1V18.3A1.6 1.6 0 0 0 3.1 19.9Z"/>
+          <path fill="#34A853" d="M17.7 19.9H20.9A1.6 1.6 0 0 0 22.5 18.3V9.1L17.7 12.7Z"/>
+          <path fill="#FBBC04" d="M17.7 12.7V5.7L18.98 4.74A2.2 2.2 0 0 1 22.5 6.5V9.1Z"/>
+          <path fill="#EA4335" d="M6.3 12.7V5.7L12 10L17.7 5.7V12.7L12 16.95Z"/>
+          <path fill="#C5221F" d="M6.3 12.7V5.7L5.02 4.74A2.2 2.2 0 0 0 1.5 6.5V9.1Z"/>
+        </svg>
+        <span class="connect-copy">
+          <strong>Email</strong>
+          <small data-email-status>Copy gmail</small>
+        </span>
+      </a>
+      <a class="nav-connect-card" href="/resume" aria-label="View Adam Magued resume">
+        <svg class="connect-icon connect-sketch connect-resume" viewBox="5.5 3.5 45 38" aria-hidden="true">
+          <path class="cv-back sketch-fold" d="M15 9.5Q28 8.8 40 9.5l3 27.5q-14 .8-27 0Z"/>
+          <g class="cv-front">
+            <path class="sketch-paper" d="M13 6.5h19.5L40 14v24Q26.5 39 13 38Z"/>
+            <path class="sketch-fold" d="M32.5 6.5V14H40Z"/>
+            <path class="sketch-ink" d="M18.5 16h9" stroke-width="2"/>
+            <path class="sketch-soft" d="M18.5 21.5h15.5m-15.5 4.2h14m-14 4.2h10.5" stroke-width="1.45"/>
+          </g>
+        </svg>
+        <span class="connect-copy">
+          <strong>Resume</strong>
+          <small>PDF · 1 page</small>
+        </span>
+      </a>
+    </div>
+  </nav>
+  <main>
+    <header id="readme-intro">
+      <div class="intro-mobile-head">
+        <h1>Adam Magued</h1>
+      </div>
+      <p class="readme-summary">Computer engineering student at GUC and co-founder of CtrlAltRevise.</p>
+      <div class="readme-links">
+        <a class="ink-hover-box" href="https://ctrlaltrevise.com/" target="_blank" rel="noopener">
+          <svg class="link-sketch" viewBox="0 0 56 44" aria-hidden="true">
+            <path class="car-card sketch-paper" d="M9 12Q28 11 47 12L47.5 34Q28 35 9 34Z"/>
+            <g class="car-spark">
+              <path class="sketch-ink-fill" transform="translate(15 14) scale(.42)" d="M16 16C16 10 19 5.5 25.5 5C26 11.5 21.5 16 16 16Z"/>
+              <path class="sketch-ink-fill" transform="translate(15 14) scale(.42) rotate(90 16 16)" d="M16 16C16 10 19 5.5 25.5 5C26 11.5 21.5 16 16 16Z"/>
+              <path class="sketch-ink-fill" transform="translate(15 14) scale(.42) rotate(180 16 16)" d="M16 16C16 10 19 5.5 25.5 5C26 11.5 21.5 16 16 16Z"/>
+              <path class="sketch-ink-fill" transform="translate(15 14) scale(.42) rotate(270 16 16)" d="M16 16C16 10 19 5.5 25.5 5C26 11.5 21.5 16 16 16Z"/>
+            </g>
+            <path class="car-write" pathLength="1" d="M29 19q6-.7 12 0m-12 4.8q5-.4 9 .2"/>
+            <path class="sketch-soft" d="M14 29q12-.5 27 .1"/>
+          </svg>
+          <span class="link-copy">
+            <h2>ctrlaltrevise.com</h2>
+            <p>Cofounder and UI/UX lead.</p>
+          </span>
+          <span class="link-arrow" aria-hidden="true">→</span>
+        </a>
+        <a class="ink-hover-box" href="/open-source">
+          <svg class="link-sketch" viewBox="0 0 56 44" aria-hidden="true">
+            <g class="lock-body-group">
+              <path class="lock-back sketch-fold" d="M15.2 20.6Q29.5 18.9 43.8 20.6Q45.4 28.8 43.4 37.2Q29.5 38.8 15.2 37.2Z"/>
+              <g class="lock-shackle">
+                <path class="lock-shackle-loop sketch-fold" stroke="var(--sketch-ink)" stroke-width="1.5" d="M16.8 27.5V14C16.8 5.4 39.2 5.4 39.2 14v13.5Q37 28 34.8 27.5V14c0-5-13.6-5-13.6 0v13.5Z"/>
+                <path d="M19.2 13.4c.5-4.4 5-6.2 8.8-6" stroke="var(--sketch-highlight)" stroke-width="1.25" opacity=".9"/>
+                <path class="sketch-outer" d="M16.8 21V14C16.8 5.4 39.2 5.4 39.2 14v7" stroke-width="1.35" opacity=".68"/>
+              </g>
+              <path class="lock-body sketch-paper" d="M13.5 21.5Q28 19.6 42.5 21.5Q44 29.8 42.2 38.2Q28 39.8 13.8 38.2Q12 29.8 13.5 21.5Z"/>
+              <path class="sketch-soft" d="M16.5 25q.1 3 .2 5.5m22.6-5.5q.2 3 0 5.5" opacity=".6"/>
+              <circle cx="28" cy="29.6" r="5.3" class="sketch-soft" opacity=".45"/>
+              <g class="lock-keyway">
+                <circle cx="28" cy="27.8" r="2.2" class="sketch-ink-fill"/>
+                <path class="sketch-ink-fill" d="M26.8 29.2 26 33.8h4l-.8-4.6Z"/>
+              </g>
+            </g>
+          </svg>
+          <span class="link-copy">
+            <span class="link-title-row">
+              <h2>Open source</h2>
+              <span class="os-mini-stack" aria-label="Including merged contributions to Google, Azure, Grafana, Redis, and Prometheus">
+                <span class="os-mini-coin" title="Merged PRs in Google">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#EA4335" d="M12 5.4c1.6 0 3 .5 4.2 1.6l3.1-3.1C17.4 2.1 15 1 12 1 7.7 1 4 3.5 2.2 7.1l3.6 2.8C6.7 7.3 9.1 5.4 12 5.4Z"/>
+                    <path fill="#FBBC05" d="M5.8 14.1c-.2-.7-.3-1.4-.3-2.1s.1-1.4.3-2.1V7.1H2.2C1.4 8.5 1 10.2 1 12s.4 3.5 1.2 4.9l3.6-2.8Z"/>
+                    <path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .6-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.2v2.8C4 20.5 7.7 23 12 23Z"/>
+                    <path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.3h5.9c-.2 1.3-1 2.5-2.2 3.3l3.6 2.7c2.1-1.9 3.3-4.7 3.3-8.1Z"/>
+                  </svg>
+                </span>
+                <span class="os-mini-coin" title="Merged PR in Microsoft Azure">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#0078D4" d="M12.3 2.5h2.9l7.3 17.8a.9.9 0 0 1-.8 1.2H6.9l2.2-3.7h7.3L12.3 7.1V2.5Z"/>
+                    <path fill="#3CCBF4" d="M10.1 3.1a1.2 1.2 0 0 1 1.1-.6H15L7.1 21.5H2.4a1 1 0 0 1-.9-1.4L10.1 3.1Z"/>
+                  </svg>
+                </span>
+                <span class="os-mini-coin" title="Merged PR in Grafana">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#F46800" d="M12 2.4c1.6-1.4 3.6-.8 4.1.9 2-.3 3.7 1.1 3.1 3 1.9.8 2.5 2.9 1.1 4.4 1.4 1.6.8 3.9-1.2 4.5.2 2-1.3 3.6-3.3 3-1 1.8-3.2 2.2-4.6.8-1.7 1.2-3.9.4-4.4-1.4-2 .2-3.5-1.4-3-3.3-1.7-.8-2-3.1-.5-4.4-1.3-1.5-.5-3.8 1.5-4.2-.2-2 1.4-3.5 3.3-2.8 1-1.7 3-2 3.9-.5Zm0 6.1a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/>
+                    <circle cx="12" cy="12" r="1.4" fill="#F46800"/>
+                  </svg>
+                </span>
+                <span class="os-mini-coin" title="Merged PRs in Redis">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#A41E11" d="M21.8 15.6v2L12 22l-9.8-4.4v-2L12 20Z"/>
+                    <path fill="#C6302B" d="M12 11.4 21.8 15.6 12 20l-9.8-4.4Z"/>
+                    <path fill="#A41E11" d="M21.8 11.7v2L12 18.1l-9.8-4.4v-2L12 16.1Z"/>
+                    <path fill="#DC2626" d="M12 7.5 21.8 11.7 12 16.1l-9.8-4.4Z"/>
+                    <path fill="#EF4444" d="M12 3.6 21.8 7.8 12 12.2 2.2 7.8Z"/>
+                  </svg>
+                </span>
+                <span class="os-mini-coin" title="Merged PRs in Prometheus">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#E6522C" d="M12 2.6c1.2 3.3 5 5.5 4.9 9.5-.1 1.8-.8 3.2-1.8 4 .3-1.3-.2-2.5-1.1-3.2-.2 1.6-1.1 2.5-2 2.5s-1.7-.7-1.9-2c-.8.7-1.2 1.7-.9 2.8-1.2-.8-2-2.3-2-4 0-3.9 3.7-6.2 4.8-9.6Z"/>
+                    <rect x="6.5" y="17.2" width="11" height="2" rx=".9" fill="#E6522C"/>
+                    <rect x="8.5" y="20.2" width="7" height="1.8" rx=".9" fill="#E6522C"/>
+                  </svg>
+                </span>
+              </span>
+            </span>
+            <p><span data-pr-count>213</span> merged pull requests across public repositories.</p>
+          </span>
+          <span class="link-arrow" aria-hidden="true">→</span>
+        </a>
+        <a class="ink-hover-box" href="/university-projects">
+          <svg class="link-sketch" viewBox="0 0 56 44" aria-hidden="true">
+            <path class="sketch-fold" d="M6 12q0-3.5 3.5-3.5h12l4.5 4h20.5q3.5 0 3.5 3.5v21H6Z"/>
+            <g class="folder-sheet">
+              <path class="folder-leaf-edge sketch-paper" d="M10 15Q28 14 46 15L47 36Q28 37 9.5 36Z"/>
+              <path class="folder-writing sketch-soft" d="M15 19q9-.5 20 0m-20 3.6q11-.5 25 0"/>
+              <path class="folder-third sketch-soft" d="M15 26q7-.3 14 0"/>
+            </g>
+            <path class="folder-cover sketch-paper" d="M6 21q0-3.5 3.5-3.5h37.5q3.5 0 3.5 3.5l-1 17q0 3.5-3.5 3.5H10q-3.5 0-3.5-3.5Z"/>
+          </svg>
+          <span class="link-copy">
+            <h2>University projects</h2>
+            <p>Games, systems, and database projects from GUC.</p>
+          </span>
+          <span class="link-arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
+      <section class="readme-internships" aria-labelledby="readme-intern-title">
+        <svg class="internships-divider" viewBox="0 0 760 14" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M2 7Q182 5.2 362 7.1"/>
+          <path class="divider-spark" d="M380 3.6 383.6 7 380 10.4 376.4 7Z"/>
+          <path d="M398 7.1Q578 8.8 758 6.5"/>
+        </svg>
+        <h2 id="readme-intern-title">Internships</h2>
+        <div class="internship-rows">
+          <details>
+            <summary class="ink-hover-box"><span class="company-mark company-mark-daf" aria-hidden="true"></span><span><strong>DAF Holding<span class="company-chevron" aria-hidden="true"></span></strong><small>Software Engineering Intern</small></span><time>Sep 2026</time></summary>
+            <ul>
+              <li>Built public certificate verification and certificate exports for a learning management system.</li>
+              <li>Improved assessments with attempt history, randomized questions, and progress tracking for required review before retakes.</li>
+              <li>Added trainer class announcements and tightened access permissions across the platform.</li>
+            </ul>
+          </details>
+          <details><summary class="ink-hover-box"><span class="company-mark company-mark-avid" aria-hidden="true"><img src="/avidbeam-logo.png" alt="" width="40" height="40" decoding="sync"></span><span><strong>AvidBeam<span class="company-chevron" aria-hidden="true"></span></strong><small>Software Engineering Intern</small></span><time>Aug 2026</time></summary>
+            <ul>
+              <li>Closed cross-account access gaps in Rails and Mongoid APIs and migrated legacy records.</li>
+              <li>Scoped permissions across seven package-management resources and service operations. Verified the changes with 141 focused security tests.</li>
+              <li>Built configuration search, pagination, and live status in Rails and React. Fixed recurring logouts caused by accumulating Axios interceptors.</li>
+              <li>Reduced MongoDB permission-query time by 30.2% and documents examined by 95% in a local synthetic benchmark.</li>
+            </ul>
+          </details>
+          <details><summary class="ink-hover-box"><span class="company-mark company-mark-nbk" aria-hidden="true"><img src="/nbk-logo.jpg" alt="" width="40" height="40" decoding="sync"></span><span><strong>NBK Egypt<span class="company-chevron" aria-hidden="true"></span></strong><small>Software Developer Intern</small></span><time>Aug–Sep 2025</time></summary>
+            <ul>
+              <li>Built a C#/.NET Outlook add-in that summarized, translated, and classified emails and drafted replies. The prototype processed an email in under 10 seconds.</li>
+              <li>Automated secure delivery of Outlook attachments to Linux servers over SFTP with Java, replacing a manual workflow. The development department deployed it on delivery day.</li>
+              <li>Developed an encrypted PDF retrieval service with Spring Boot and integrated it with Temenos T24 core banking.</li>
+              <li>Built an OFAC sanctions screening prototype for NBK Egypt’s R&amp;D team using Python, TF-IDF, and fuzzy matching. Delivered it with an operational runbook.</li>
+            </ul>
+          </details>
+        </div>
+      </section>
+    </header>
+    <section id="readme-source" aria-labelledby="readme-source-title">
+      <div class="section-head">
+        <h1 id="readme-source-title">Open source</h1>
+        <a class="github ink-hover-box" href="https://github.com/AdamMagued" target="_blank" rel="noopener"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDE2IDE2Ij48cGF0aCBkPSJNOCAwYzQuNDIgMCA4IDMuNTggOCA4YTguMDEzIDguMDEzIDAgMCAxLTUuNDUgNy41OWMtLjQuMDgtLjU1LS4xNy0uNTUtLjM4IDAtLjI3LjAxLTEuMTMuMDEtMi4yIDAtLjc1LS4yNS0xLjIzLS41NC0xLjQ4IDEuNzgtLjIgMy42NS0uODggMy42NS0zLjk1IDAtLjg4LS4zMS0xLjU5LS44Mi0yLjE1LjA4LS4yLjM2LTEuMDItLjA4LTIuMTIgMCAwLS42Ny0uMjItMi4yLjgyLS42NC0uMTgtMS4zMi0uMjctMi0uMjctLjY4IDAtMS4zNi4wOS0yIC4yNy0xLjUzLTEuMDMtMi4yLS44Mi0yLjItLjgyLS40NCAxLjEtLjE2IDEuOTItLjA4IDIuMTItLjUxLjU2LS44MiAxLjI4LS44MiAyLjE1IDAgMy4wNiAxLjg2IDMuNzUgMy42NCAzLjk1LS4yMy4yLS40NC41NS0uNTEgMS4wNy0uNDYuMjEtMS42MS41NS0yLjMzLS42Ni0uMTUtLjI0LS42LS44My0xLjIzLS44Mi0uNjcuMDEtLjI3LjM4LjAxLjUzLjM0LjE5LjczLjkuODIgMS4xMy4xNi40NS42OCAxLjMxIDIuNjkuOTQgMCAuNjcuMDEgMS4zLjAxIDEuNDkgMCAuMjEtLjE1LjQ1LS41NS4zOEE3Ljk5NSA3Ljk5NSAwIDAgMSAwIDhjMC00LjQyIDMuNTgtOCA4LThaIi8+PC9zdmc+" alt="" width="16" height="16">View my GitHub</a>
+      </div>
+      <div class="merge-art">
+        <div class="merge-stage">
+          <button class="merge-sculpture cursor-interaction" type="button" aria-label="Explore the merged pull requests" aria-describedby="merge-keyboard" aria-controls="merge-peek" aria-expanded="false">
+            <canvas aria-hidden="true"></canvas>
+            <span class="merge-fallback" aria-hidden="true" data-pr-count>213</span>
+          </button>
+          <a class="merge-peek cursor-interaction" id="merge-peek" target="_blank" rel="noopener" hidden>
+            <small></small>
+            <strong></strong>
+          </a>
+        </div>
+        <button class="merge-caption ink-hover-box cursor-interaction" type="button" data-demo="readme-pulls" aria-haspopup="dialog" aria-label="Browse merged pull requests">merged pull requests</button>
+        <p class="merge-hint"><span class="merge-hover-hint">Hover a tile to see its PR</span><span class="merge-touch-hint">Tap a tile to see its PR</span></p>
+        <p class="merge-keyboard" id="merge-keyboard">Use the arrow keys to preview a pull request. Tab to open it on GitHub.</p>
+        <p class="merge-preview-label" role="status" hidden></p>
+      </div>
+      <div class="source-highlights">
+        <h2>Selected contributions</h2>
+        <div class="detail-list project-list">
+          <a class="contrib-card ink-hover-box" href="https://github.com/google/go-github/pull/4657" target="_blank" rel="noopener">
+            <span class="contrib-avatar" aria-hidden="true"><img src="/repo-avatars/google.png?v=2" alt="" width="42" height="42" decoding="sync"></span>
+            <div>
+              <div class="contrib-head">
+                <h3>google/go-github</h3>
+                <span class="repo-stars" data-repo-stars="google/go-github" aria-label="GitHub stars"><svg class="gh-star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg><span class="repo-star-count">11.4k</span></span>
+              </div>
+              <p>Preserved the request body when the client retries after a rate limit.</p>
+            </div>
+          </a>
+          <a class="contrib-card ink-hover-box" href="https://github.com/charmbracelet/bubbletea/pull/1836" target="_blank" rel="noopener">
+            <span class="contrib-avatar" aria-hidden="true"><img src="/repo-avatars/charmbracelet.png?v=2" alt="" width="42" height="42" decoding="sync"></span>
+            <div>
+              <div class="contrib-head">
+                <h3>charmbracelet/bubbletea</h3>
+                <span class="repo-stars" data-repo-stars="charmbracelet/bubbletea" aria-label="GitHub stars"><svg class="gh-star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg><span class="repo-star-count">45.9k</span></span>
+              </div>
+              <p>Kept terminal apps rendering when the terminal reports a size of zero.</p>
+            </div>
+          </a>
+          <a class="contrib-card ink-hover-box" href="https://github.com/gin-gonic/gin/pull/4878" target="_blank" rel="noopener">
+            <span class="contrib-avatar" aria-hidden="true"><img src="/repo-avatars/gin-gonic.png?v=2" alt="" width="42" height="42" decoding="sync"></span>
+            <div>
+              <div class="contrib-head">
+                <h3>gin-gonic/gin</h3>
+                <span class="repo-stars" data-repo-stars="gin-gonic/gin" aria-label="GitHub stars"><svg class="gh-star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg><span class="repo-star-count">89.6k</span></span>
+              </div>
+              <p>Added HTTP QUERY support to Gin’s catch-all routes.</p>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+    <section id="readme-university" aria-labelledby="readme-university-title">
+      <div class="uni-header">
+        <svg class="uni-header-sketch" viewBox="0 0 110 92" aria-hidden="true">
+          <g class="books-bottom">
+            <path fill="var(--sketch-fold)" d="m13 61 50-17 32 14q3 4 0 8L43 85 13 72q-4-3 0-11Z"/>
+            <path fill="var(--sketch-highlight)" d="m45 75 49-16q-2 4-1 7L44 82q-3-4 1-7Z"/>
+          </g>
+          <g class="books-mid">
+            <path fill="var(--sketch-paper)" d="m17 51 50-17 28 12-1 11-52 18-28-14q-2-6 3-10Z"/>
+            <path fill="var(--sketch-highlight)" d="m42 64 50-16q-2 4-1 8L41 72q-1-4 1-8Z"/>
+          </g>
+          <g class="books-top">
+            <path fill="var(--sketch-paper)" d="m12 40 53-19 31 14-1 9-53 18-31-13q-3-5 1-9Z"/>
+            <path fill="var(--sketch-highlight)" d="m43 53 50-17q-2 4-1 7L42 60q-1-4 1-7Z"/>
+            <path d="m18 40 28 12m-14-15 30-10m-28 13 27-9m-21 9 10-3"/>
+            <path class="books-bookmark" fill="var(--sketch-ink)" d="m70 44 8-3-1 12-4-1-4 4z"/>
+          </g>
+          <path class="books-shadow sketch-outer" d="m20 79 23 9 49-16" opacity=".45"/>
+        </svg>
+        <h1 id="readme-university-title">University projects</h1>
+      </div>
+      <div class="university-semesters">
+        <section aria-labelledby="semester-4">
+          <h2 id="semester-4">Semester 4</h2>
+          <article class="uni-card ink-hover-box" data-project>
+            <svg class="uni-sketch" viewBox="0 0 84 64" aria-hidden="true">
+              <path class="card-back sketch-fold" stroke-width="1.8" d="M11 21 31 15l8 27-20 6Z"/>
+              <path class="card-mid sketch-paper" stroke-width="1.8" d="M14 17 34 11l8 27-20 6Z"/>
+              <g class="card-top">
+                <path class="card-top-outline" fill="var(--sketch-highlight)" stroke="var(--sketch-ink)" stroke-width="1.95" d="M17 13 37 7l8 27-20 6Z"/>
+                <path d="M21.5 16.5 23.5 19" stroke-width="1.6"/>
+                <path fill="var(--sketch-ink)" stroke="none" d="m31 19.5 3.6 4.8-3.6 4.8-3.6-4.8Z"/>
+              </g>
+              <path class="sketch-outer-soft" stroke-width="1.45" stroke-dasharray="2.5 3" d="M48 51Q63 50 74 31"/>
+              <circle cx="48" cy="51" r="2.7" class="sketch-fold" stroke-width="1.4"/>
+              <circle cx="58" cy="49" r="2.7" class="sketch-fold" stroke-width="1.4"/>
+              <circle cx="67" cy="42" r="2.7" class="sketch-fold" stroke-width="1.4"/>
+              <circle cx="74" cy="31" r="3.1" class="sketch-paper" stroke-width="1.5"/>
+              <circle class="marble-goal-ring sketch-outer" cx="74" cy="31" r="5.8" stroke-width="1.4"/>
+              <g class="marble-piece">
+                <circle cx="48" cy="51" r="5.2" fill="var(--sketch-highlight)" stroke="var(--sketch-ink)" stroke-width="1.9"/>
+                <path d="M46 47.6q3 3.4 4 6.8" stroke="var(--sketch-ink)" stroke-width="2.1"/>
+              </g>
+            </svg>
+            <div class="uni-main">
+              <div class="uni-head">
+                <div class="uni-title-wrap">
+                  <h3><a href="https://github.com/AdamMagued/GUC_GAME1" target="_blank" rel="noopener">JavaFX Board Game</a></h3>
+                </div>
+                <a class="uni-github-btn" href="https://github.com/AdamMagued/GUC_GAME1" target="_blank" rel="noopener" aria-label="View JavaFX Board Game on GitHub">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+                  <span>GitHub</span>
+                </a>
+              </div>
+              <p class="uni-summary">Built a desktop version of Jackaroo in JavaFX, with playable cards, marble movement, and computer opponents.</p>
+              <button type="button" class="uni-expand-btn" aria-expanded="false" aria-controls="proj-javafx" data-closed-label="Details" data-open-label="Hide">
+                <span class="uni-expand-text">Details</span>
+                <span class="uni-chevron" aria-hidden="true"></span>
+              </button>
+              <div class="uni-details" id="proj-javafx" hidden>
+                <p class="uni-deep">Implemented with Java and JavaFX using an MVC architecture (<code>GameView.fxml</code>, <code>RootLayout.fxml</code>) and custom <code>CardView</code> components for hover feedback and selection. Models circular track cells, safe zones, polymorphic card rules (move splitting, marble swaps, fielding), custom rule exceptions, JUnit tests, and automated CPU players.</p>
+                <ul class="uni-stack" aria-label="Technologies"><li>Java</li><li>JavaFX</li><li>FXML</li><li>JUnit</li></ul>
+              </div>
+            </div>
+          </article>
+        </section>
+        <section aria-labelledby="semester-5">
+          <h2 id="semester-5">Semester 5</h2>
+          <article class="uni-card ink-hover-box" data-project>
+            <svg class="uni-sketch" viewBox="4 0 78 60" aria-hidden="true">
+              <path fill="var(--sketch-fold)" stroke-width="2" d="M11 28 27 16l47 1 3 27-17 11-47-.3Z"/>
+              <path fill="var(--sketch-soft)" stroke="none" opacity=".28" d="m16 29 13-9 38 .6-11 10Z"/>
+              <path fill="var(--sketch-paper)" stroke-width="1.8" d="M23 34 23 15l12-1 2-4 11-.7 2 4 15-.4 1 18Z"/>
+              <g class="desk-index">
+                <path fill="var(--sketch-highlight)" stroke-width="1.9" d="M19 44 20 20l10-.5 2-4 12-.3 2 4 15-.5v24Z"/>
+                <path class="sketch-soft" stroke-width="1.6" d="M26 24.5 48 24m-22 4 17-.3"/>
+              </g>
+              <path fill="var(--sketch-paper)" stroke-width="2" d="M11.5 29q21 1 47-.5l1 26-46.5.5Z"/>
+              <path fill="var(--sketch-fold)" stroke-width="1.7" d="M25 35q10-1 21-.6l1 11q-10 .8-22 .7Z"/>
+              <path fill="var(--sketch-highlight)" stroke-width="1.5" d="m28 37 15-.5.3 5.8-15 .5Z"/>
+              <path class="sketch-soft" stroke-width="1.6" d="m31 39 9-.3m-22 10 7-.5m24 .2 6-.3m10-.9 7-5m-7-6 6-4"/>
+            </svg>
+            <div class="uni-main">
+              <div class="uni-head">
+                <div class="uni-title-wrap">
+                  <h3><a href="https://github.com/AdamMagued/UniversityHRManagementSystem" target="_blank" rel="noopener">University HR Management System</a></h3>
+                </div>
+                <a class="uni-github-btn" href="https://github.com/AdamMagued/UniversityHRManagementSystem" target="_blank" rel="noopener" aria-label="View University HR Management System on GitHub">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+                  <span>GitHub</span>
+                </a>
+              </div>
+              <p class="uni-summary">Designed a SQL Server database and ASP.NET Web Forms portal for employee records, payroll, attendance, and leave.</p>
+              <button type="button" class="uni-expand-btn" aria-expanded="false" aria-controls="proj-hr" data-closed-label="Details" data-open-label="Hide">
+                <span class="uni-expand-text">Details</span>
+                <span class="uni-chevron" aria-hidden="true"></span>
+              </button>
+              <div class="uni-details" id="proj-hr" hidden>
+                <p class="uni-deep">Built on relational T-SQL tables, stored procedures, and scalar functions (including <code>HRSalary_calculation</code>, deduction rules, attendance logs, and multi-type annual, accidental, unpaid, and compensation leave workflows) paired with an ASP.NET Web Forms portal (<code>HR_Dashboard.aspx</code>, <code>Monthly_Payroll.aspx</code>, <code>Attendance.aspx</code>, and <code>LeaveApproval.aspx</code>).</p>
+                <ul class="uni-stack" aria-label="Technologies"><li>SQL Server</li><li>T-SQL</li><li>ASP.NET Web Forms</li><li>C#</li></ul>
+              </div>
+            </div>
+          </article>
+          <article class="uni-card ink-hover-box" data-project>
+            <svg class="uni-sketch" viewBox="0 0 84 64" aria-hidden="true">
+              <path class="sketch-paper" stroke-width="1.9" d="M9 21 29 13l3 34-20 8Z"/>
+              <path class="sketch-fold" stroke-width="1.9" d="M29 13 52 18l3 34-23-5Z"/>
+              <path class="sketch-paper" stroke-width="1.9" d="M52 18 74 12l2 34-21 6Z"/>
+              <path class="map-route" stroke-width="1.8" stroke-dasharray="3 3.5" d="M18 42q8-13 18-8t15-6 12-4"/>
+              <circle cx="18" cy="42" r="2.3" class="sketch-ink-fill"/>
+              <g class="map-pin">
+                <path fill="var(--sketch-highlight)" stroke-width="1.9" d="M63 26c-4.5-6-7-10.5-7-14a7 7 0 0 1 14 0c0 3.5-2.5 8-7 14Z"/>
+                <circle cx="63" cy="12" r="2.2" class="sketch-ink-fill"/>
+              </g>
+            </svg>
+            <div class="uni-main">
+              <div class="uni-head">
+                <div class="uni-title-wrap">
+                  <h3><a href="https://github.com/AdamMagued/GUC_travelSiteProject" target="_blank" rel="noopener">Travel Wishlist</a></h3>
+                </div>
+                <a class="uni-github-btn" href="https://github.com/AdamMagued/GUC_travelSiteProject" target="_blank" rel="noopener" aria-label="View Travel Wishlist on GitHub">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+                  <span>GitHub</span>
+                </a>
+              </div>
+              <p class="uni-summary">Built a web app where users can browse destinations and save places they want to visit.</p>
+              <button type="button" class="uni-expand-btn" aria-expanded="false" aria-controls="proj-travel" data-closed-label="2 screenshots &amp; details" data-open-label="Hide">
+                <svg class="uni-expand-icon" viewBox="0 0 18 16" aria-hidden="true"><rect x="1.5" y="2" width="15" height="12" rx="1.8"/><circle cx="5.8" cy="6" r="1.1" fill="currentColor" stroke="none"/><path d="m3.2 12 3.8-3.4 2.7 2.2 2.2-1.8 2.9 3"/></svg>
+                <span class="uni-expand-text">2 screenshots &amp; details</span>
+                <span class="uni-chevron" aria-hidden="true"></span>
+              </button>
+              <div class="uni-details" id="proj-travel" hidden>
+                <p class="uni-deep">Full-stack Express v5 web app backed by MongoDB and rendered server-side with EJS templates. Supports account authentication via <code>express-session</code>, destination search, dedicated destination pages (Paris, Rome, Bali, Santorini, Inca Trail, Annapurna Circuit), and per-user persisted "Want-to-Go" wishlists.</p>
+                <ul class="uni-stack" aria-label="Technologies"><li>Node.js</li><li>Express v5</li><li>MongoDB</li><li>EJS</li></ul>
+                <div class="uni-shots-head">Screenshots</div>
+                <div class="uni-shots">
+                  <figure class="uni-shot-card">
+                    <button type="button" class="shot-zoom-btn" aria-label="Maximize Travel Wishlist home screen screenshot">
+                      <div class="shot-frame">
+                        <img src="/screenshots/travel-catalog.png" alt="Travel Wishlist home screen showing Hiking, Cities, Islands categories, search bar, and Want-to-Go list button" width="1280" height="800" decoding="sync">
+                      </div>
+                    </button>
+                    <figcaption>Destination home screen with category browsing and search</figcaption>
+                  </figure>
+                  <figure class="uni-shot-card">
+                    <button type="button" class="shot-zoom-btn" aria-label="Maximize Rome destination screenshot">
+                      <div class="shot-frame">
+                        <img src="/screenshots/travel-rome.png" alt="Travel Wishlist Rome destination page showing Colosseum photo, description, video embed, and Want-to-Go button" width="1280" height="800" decoding="sync">
+                      </div>
+                    </button>
+                    <figcaption>Rome destination page with details and Want-to-Go bookmarking</figcaption>
+                  </figure>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+        <section aria-labelledby="semester-6">
+          <h2 id="semester-6">Semester 6</h2>
+          <article class="uni-card ink-hover-box" data-project>
+            <svg class="uni-sketch" viewBox="0 0 52 42" aria-hidden="true">
+              <path class="sketch-outer-soft" d="M20 7v5m6-5v5m6-5v5m-12 18v5m6-5v5m6-5v5M11 16h5m-5 5h5m-5 5h5m20-10h5m-5 5h5m-5 5h5"/>
+              <path class="chip-case sketch-paper" d="M17 13l17-.5.8 16.5-17.6.8Z"/>
+              <path class="chip-core sketch-fold" d="M22 17.5l7.5-.5.5 7-7.5.5Z"/>
+            </svg>
+            <div class="uni-main">
+              <div class="uni-head">
+                <div class="uni-title-wrap">
+                  <h3><a href="https://github.com/AdamMagued/OS-Semester6-project-Team37" target="_blank" rel="noopener">CPU Scheduling Simulator</a></h3>
+                </div>
+                <a class="uni-github-btn" href="https://github.com/AdamMagued/OS-Semester6-project-Team37" target="_blank" rel="noopener" aria-label="View CPU Scheduling Simulator on GitHub">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+                  <span>GitHub</span>
+                </a>
+              </div>
+              <p class="uni-summary">Simulated three CPU scheduling algorithms, memory management, and disk swapping in C.</p>
+              <button type="button" class="uni-expand-btn" aria-expanded="false" aria-controls="proj-os" data-closed-label="2 screenshots &amp; details" data-open-label="Hide">
+                <svg class="uni-expand-icon" viewBox="0 0 18 16" aria-hidden="true"><rect x="1.5" y="2" width="15" height="12" rx="1.8"/><circle cx="5.8" cy="6" r="1.1" fill="currentColor" stroke="none"/><path d="m3.2 12 3.8-3.4 2.7 2.2 2.2-1.8 2.9 3"/></svg>
+                <span class="uni-expand-text">2 screenshots &amp; details</span>
+                <span class="uni-chevron" aria-hidden="true"></span>
+              </button>
+              <div class="uni-details" id="proj-os" hidden>
+                <p class="uni-deep">Written in pure C with zero external dependencies across <code>SchedulerOS.c</code>, <code>memory.c</code>, <code>interpreter.c</code>, <code>mutex.c</code>, and <code>syscalls.c</code>. Implements Round Robin (<code>q=2</code>), HRRN, and 4-level MLFQ scheduling over a 40-word memory allocator, disk swapper, and wait queues, plus an embedded POSIX sockets HTTP backend powering the web GUI (<code>frontend/index.html</code>).</p>
+                <ul class="uni-stack" aria-label="Technologies"><li>C</li><li>POSIX Sockets</li><li>HTML / JS GUI</li></ul>
+                <div class="uni-shots-head">Screenshots</div>
+                <div class="uni-shots">
+                  <figure class="uni-shot-card">
+                    <button type="button" class="shot-zoom-btn" aria-label="Maximize CPU scheduler queues screenshot">
+                      <div class="shot-frame">
+                        <img src="/screenshots/os-scheduler.png" alt="SimOS Round Robin web GUI showing ready queues, active running process, memory grid, and PCB inspector" width="1440" height="900" decoding="sync">
+                      </div>
+                    </button>
+                    <figcaption>Web GUI stepping through ready queues, mutexes, and active PCB state</figcaption>
+                  </figure>
+                  <figure class="uni-shot-card">
+                    <button type="button" class="shot-zoom-btn" aria-label="Maximize MLFQ and memory layout screenshot">
+                      <div class="shot-frame">
+                        <img src="/screenshots/os-memory.png" alt="SimOS MLFQ mode showing 40-word memory cells, disk swap contents, and running PCB inspector" width="1440" height="900" decoding="sync">
+                      </div>
+                    </button>
+                    <figcaption>40-word memory layout monitor and MLFQ swap state</figcaption>
+                  </figure>
+                </div>
+              </div>
+            </div>
+          </article>
+          <article class="uni-card ink-hover-box" data-project>
+            <svg class="uni-sketch" viewBox="0 0 84 64" aria-hidden="true">
+              <path class="sketch-outer-soft" stroke-width="1.6" d="M8 49h68m-62 0v4m14-4v4m14-4v4m14-4v4m14-4v4"/>
+              <path class="pipe-arc sketch-outer" pathLength="100" stroke-width="1.7" d="M19 22q22-14 46-1"/>
+              <path class="pipe-arrow sketch-outer" stroke-width="1.7" d="M61 18l4 3-5 1.5"/>
+              <path class="sketch-paper" stroke-width="1.9" d="M9 26h10v17H9Zm14 0h10v17H23Zm14 0h10v17H37Zm14 0h10v17H51Zm14 0h10v17H65Z"/>
+              <rect class="pipe-pulse" x="10.5" y="27.5" width="7" height="14" rx="1.2" fill="var(--sketch-ink)" stroke="none"/>
+              <path class="sketch-outer-soft" stroke-width="1.6" d="M19 34.5h4m10 0h4m10 0h4m10 0h4"/>
+            </svg>
+            <div class="uni-main">
+              <div class="uni-head">
+                <div class="uni-title-wrap">
+                  <h3><a href="https://github.com/AdamMagued/CaProjectSemester6" target="_blank" rel="noopener">Processor Pipeline Simulator</a></h3>
+                </div>
+                <a class="uni-github-btn" href="https://github.com/AdamMagued/CaProjectSemester6" target="_blank" rel="noopener" aria-label="View Processor Pipeline Simulator on GitHub">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+                  <span>GitHub</span>
+                </a>
+              </div>
+              <p class="uni-summary">Built a C simulator that parses instructions and models how they move through a processor pipeline, including branches.</p>
+              <button type="button" class="uni-expand-btn" aria-expanded="false" aria-controls="proj-ca" data-closed-label="2 screenshots &amp; details" data-open-label="Hide">
+                <svg class="uni-expand-icon" viewBox="0 0 18 16" aria-hidden="true"><rect x="1.5" y="2" width="15" height="12" rx="1.8"/><circle cx="5.8" cy="6" r="1.1" fill="currentColor" stroke="none"/><path d="m3.2 12 3.8-3.4 2.7 2.2 2.2-1.8 2.9 3"/></svg>
+                <span class="uni-expand-text">2 screenshots &amp; details</span>
+                <span class="uni-chevron" aria-hidden="true"></span>
+              </button>
+              <div class="uni-details" id="proj-ca" hidden>
+                <p class="uni-deep">Custom assembly instruction parser and cycle-accurate pipeline core in C (<code>parser.c</code>, <code>alu.c</code>, <code>branch.c</code>, <code>pipeline_simulator.c</code>) modeling stage progression, data hazards, and branch resolution — accompanied by an interactive browser visualizer inside <code>gui/index.html</code>.</p>
+                <ul class="uni-stack" aria-label="Technologies"><li>C</li><li>Assembly Parser</li><li>Web GUI</li></ul>
+                <div class="uni-shots-head">Screenshots</div>
+                <div class="uni-shots">
+                  <figure class="uni-shot-card">
+                    <button type="button" class="shot-zoom-btn" aria-label="Maximize pipeline stage diagram screenshot">
+                      <div class="shot-frame">
+                        <img src="/screenshots/ca-pipeline.png" alt="5-Stage Pipeline Simulator showing Fetch, Decode, Execute, Memory, Write Back cards, timeline, and registers" width="1440" height="900" decoding="sync">
+                      </div>
+                    </button>
+                    <figcaption>Interactive pipeline stage diagram and clock-cycle trace</figcaption>
+                  </figure>
+                  <figure class="uni-shot-card">
+                    <button type="button" class="shot-zoom-btn" aria-label="Maximize branch flush hazard trace screenshot">
+                      <div class="shot-frame">
+                        <img src="/screenshots/ca-hazards.png" alt="Pipeline Simulator showing taken BNE branch flush hazard in timeline and cycle log" width="1440" height="900" decoding="sync">
+                      </div>
+                    </button>
+                    <figcaption>Execution log and branch flush hazard trace</figcaption>
+                  </figure>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+        <section aria-labelledby="semester-7">
+          <h2 id="semester-7">Semester 7</h2>
+          <article class="uni-card ink-hover-box" data-project>
+            <svg class="uni-sketch" viewBox="0 0 120 96" aria-hidden="true">
+              <path class="mesh-brackets sketch-outer-soft" stroke-width="4.4" d="M7 25V9h19m68 0h19v16M7 69v16h19m68 0h19V69"/>
+              <g class="mesh-crystal">
+                <path fill="var(--sketch-paper)" stroke="var(--sketch-ink)" stroke-width="4" d="m23 39 29-23 31 6 15 28-20 25-35 1-20-22z"/>
+                <path fill="var(--sketch-highlight)" stroke="var(--sketch-ink)" stroke-width="3.2" d="m23 39 29-23 7 21-16 24z"/>
+                <path fill="var(--sketch-fold)" stroke="var(--sketch-ink)" stroke-width="3.2" d="m59 37 24-15 15 28-21 7z"/>
+                <path fill="var(--sketch-shade)" stroke="var(--sketch-ink)" stroke-width="3.2" d="m43 61 16-24 18 20 1 18-35 1z"/>
+              </g>
+            </svg>
+            <div class="uni-main">
+              <div class="uni-head">
+                <div class="uni-title-wrap">
+                  <h3><a href="https://github.com/AdamMagued/Semester-7-Game" target="_blank" rel="noopener">C++ Strategy Game</a></h3>
+                </div>
+                <a class="uni-github-btn" href="https://github.com/AdamMagued/Semester-7-Game" target="_blank" rel="noopener" aria-label="View C++ Strategy Game on GitHub">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+                  <span>GitHub</span>
+                </a>
+              </div>
+              <p class="uni-summary">Built a desktop strategy game with C++17 and OpenGL.</p>
+              <button type="button" class="uni-expand-btn" aria-expanded="false" aria-controls="proj-cpp" data-closed-label="2 screenshots &amp; details" data-open-label="Hide">
+                <svg class="uni-expand-icon" viewBox="0 0 18 16" aria-hidden="true"><rect x="1.5" y="2" width="15" height="12" rx="1.8"/><circle cx="5.8" cy="6" r="1.1" fill="currentColor" stroke="none"/><path d="m3.2 12 3.8-3.4 2.7 2.2 2.2-1.8 2.9 3"/></svg>
+                <span class="uni-expand-text">2 screenshots &amp; details</span>
+                <span class="uni-chevron" aria-hidden="true"></span>
+              </button>
+              <div class="uni-details" id="proj-cpp" hidden>
+                <p class="uni-deep">Real-time lane defense game (<em>Lane Defense</em>) built from scratch with C++17, OpenGL 4.0, GLFW, GLAD, GLM, and CMake. Players select multiple lanes, spend coins collected from defeated waves to summon melee, ranged, and stationary defense units, dodge with W/S jump and duck controls, and progress through custom rendered dialogue cutscenes.</p>
+                <ul class="uni-stack" aria-label="Technologies"><li>C++17</li><li>OpenGL 4.0</li><li>GLFW / GLM</li><li>CMake</li></ul>
+                <div class="uni-shots-head">Screenshots</div>
+                <div class="uni-shots">
+                  <figure class="uni-shot-card">
+                    <button type="button" class="shot-zoom-btn" aria-label="Maximize C++ strategy gameplay screenshot">
+                      <div class="shot-frame shot-frame-wide">
+                        <img src="/screenshots/cpp-gameplay.png" alt="Lane Defense C++ OpenGL gameplay showing melee, ranged, shield barrier, enemy robots, coins, and unit cards" width="1280" height="720" decoding="sync">
+                      </div>
+                    </button>
+                    <figcaption>Multi-lane battleground with unit cards and coin economy HUD</figcaption>
+                  </figure>
+                  <figure class="uni-shot-card">
+                    <button type="button" class="shot-zoom-btn" aria-label="Maximize C++ dialogue cutscene screenshot">
+                      <div class="shot-frame shot-frame-wide">
+                        <img src="/screenshots/cpp-cutscene.png" alt="Lane Defense rendered OpenGL dialogue cutscene between Outpost Defender and Cyborg Commander" width="1280" height="720" decoding="sync">
+                      </div>
+                    </button>
+                    <figcaption>Rendered in-game dialogue cutscene scene</figcaption>
+                  </figure>
+                </div>
+              </div>
+            </div>
+          </article>
+          <article class="uni-card ink-hover-box" data-project>
+            <svg class="uni-sketch" viewBox="0 0 56 44" aria-hidden="true">
+              <path class="sketch-fold" d="M6 12q0-3.5 3.5-3.5h12l4.5 4h20.5q3.5 0 3.5 3.5v21H6Z"/>
+              <g class="folder-sheet">
+                <path class="folder-leaf-edge sketch-paper" d="M10 15Q28 14 46 15L47 36Q28 37 9.5 36Z"/>
+                <path class="folder-writing sketch-soft" d="M15 19q9-.5 20 0m-20 3.6q11-.5 25 0"/>
+              </g>
+              <path class="folder-cover sketch-paper" d="M6 21q0-3.5 3.5-3.5h37.5q3.5 0 3.5 3.5l-1 17q0 3.5-3.5 3.5H10q-3.5 0-3.5-3.5Z"/>
+            </svg>
+            <div class="uni-main">
+              <div class="uni-head">
+                <div class="uni-title-wrap">
+                  <h3><a href="https://github.com/Advanced-Computer-Lab-2026/Bobos" target="_blank" rel="noopener">University Portal</a></h3>
+                  <span class="university-status">In progress<svg class="deadline-ring" viewBox="0 0 36 26" preserveAspectRatio="none" aria-hidden="true"><path class="ring-pencil" vector-effect="non-scaling-stroke" d="M29 4C20 0 6 3 4 11c-4 9 7 14 18 12 10-2 13-9 9-15-2-3-6-4-8-4"/></svg></span>
+                </div>
+                <a class="uni-github-btn" href="https://github.com/Advanced-Computer-Lab-2026/Bobos" target="_blank" rel="noopener" aria-label="View University Portal on GitHub">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+                  <span>GitHub</span>
+                </a>
+              </div>
+              <p class="uni-summary">Building a web portal for managing university schedules with MongoDB, Express, React, and Node.js.</p>
+              <button type="button" class="uni-expand-btn" aria-expanded="false" aria-controls="proj-portal" data-closed-label="2 screenshots &amp; details" data-open-label="Hide">
+                <svg class="uni-expand-icon" viewBox="0 0 18 16" aria-hidden="true"><rect x="1.5" y="2" width="15" height="12" rx="1.8"/><circle cx="5.8" cy="6" r="1.1" fill="currentColor" stroke="none"/><path d="m3.2 12 3.8-3.4 2.7 2.2 2.2-1.8 2.9 3"/></svg>
+                <span class="uni-expand-text">2 screenshots &amp; details</span>
+                <span class="uni-chevron" aria-hidden="true"></span>
+              </button>
+              <div class="uni-details" id="proj-portal" hidden>
+                <p class="uni-deep">Full-stack MERN web application for academic advising, course offering planning, student timetable scheduling, and schedule conflict checks.</p>
+                <ul class="uni-stack" aria-label="Technologies"><li>MongoDB</li><li>Express</li><li>React</li><li>Node.js</li></ul>
+                <div class="uni-shots-head">Screenshots</div>
+                <div class="uni-shots">
+                  <figure class="uni-shot-card">
+                    <button type="button" class="shot-zoom-btn" aria-label="Maximize dark mode student overview timetable screenshot">
+                      <div class="shot-frame">
+                        <img src="/screenshots/bobos-overview.png" alt="University Portal student overview in dark mode displaying the full weekly course timetable across lecture, tutorial, and lab slots" width="1440" height="900" decoding="sync">
+                      </div>
+                    </button>
+                    <figcaption>Student overview in dark mode with full weekly timetable</figcaption>
+                  </figure>
+                  <figure class="uni-shot-card">
+                    <button type="button" class="shot-zoom-btn" aria-label="Maximize student directory screenshot">
+                      <div class="shot-frame">
+                        <img src="/screenshots/bobos-directory.png" alt="University Portal student directory table in dark mode listing student IDs, majors, semesters, academic standings, assigned advisors, and workflow status" width="1440" height="900" decoding="sync">
+                      </div>
+                    </button>
+                    <figcaption>Full student directory with academic standing, advisor, and workflow status</figcaption>
+                  </figure>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+      </div>
+    </section>
+    <section id="readme-resume" aria-labelledby="resume-heading" hidden>
+      <div class="resume-head">
+        <div class="resume-title-wrap">
+          <h1 id="resume-heading">Resume</h1>
+          <p class="resume-subtitle">1-page PDF · Updated November 2026</p>
+        </div>
+        <div class="resume-actions">
+          <button type="button" class="resume-action-btn primary" id="resume-print-btn">
+            <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 6.5V2.8h9v3.7M4.5 13H2.8a1.3 1.3 0 0 1-1.3-1.3V7.8a1.3 1.3 0 0 1 1.3-1.3h12.4a1.3 1.3 0 0 1 1.3 1.3v3.9a1.3 1.3 0 0 1-1.3 1.3h-1.7M4.5 10.5h9v4.7h-9Z"/></svg>
+            <span>Print</span>
+          </button>
+          <a class="resume-action-btn" href="/Adam_Magued_Resume.pdf" download="Adam_Magued_Resume.pdf">
+            <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.8v8.5m-3.2-3L9 11.5l3.2-3.2M3.2 13.8v1.4h11.6v-1.4"/></svg>
+            <span>Download</span>
+          </a>
+          <a class="resume-action-btn" href="/Adam_Magued_Resume.pdf" target="_blank" rel="noopener">
+            <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M10.5 3.2h4.3v4.3m0-4.3L8.2 9.8M13.8 10.5v3.3a1 1 0 0 1-1 1H4.2a1 1 0 0 1-1-1V5.2a1 1 0 0 1 1-1h3.3"/></svg>
+            <span>Open PDF</span>
+          </a>
+        </div>
+      </div>
+      <div class="resume-viewer-frame">
+        <img id="resume-preview-img" src="/resume-preview.png" alt="Adam Magued one-page software engineering resume" width="1836" height="2376">
+        <iframe id="resume-pdf-frame" title="Adam Magued Resume Print Frame" data-src="/Adam_Magued_Resume.pdf" tabindex="-1" aria-hidden="true"></iframe>
+      </div>
+    </section>
+  </main>
+  <button type="button" class="theme-toggle" aria-pressed="false" aria-label="Switch to dark mode">
+    <span class="theme-sky-stage" aria-hidden="true">
+      <svg class="nav-sky" viewBox="4 3 59 52" aria-hidden="true">
+        <defs>
+          <linearGradient id="nav-sun-wash" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffd43b" stop-opacity=".9"/>
+            <stop offset="76%" stop-color="#ffe57f" stop-opacity=".78"/>
+            <stop offset="100%" stop-color="#fff4bf" stop-opacity=".22"/>
+          </linearGradient>
+          <clipPath id="nav-sky-clip">
+            <path d="M-16 -18H82V47Q32 43 11 47H-16Z"/>
+          </clipPath>
+        </defs>
+        <g clip-path="url(#nav-sky-clip)">
+          <g class="sky-day">
+            <path class="sun-fill" d="M21 35c-6-13 5-25 16-21 8 2 10 11 7 18Q32.5 39 21 35Z"/>
+            <path class="sun-face" d="M21 35c-6-13 5-25 16-21 8 2 10 11 7 18"/>
+            <g class="sky-rays">
+              <path d="M32 6l1 4m-17 2 3 4M9 28h6m36-15-4 5m10 10-6 1"/>
+            </g>
+          </g>
+          <g class="sky-night">
+            <g class="moon-drop" transform="translate(0 3)">
+              <path class="moon-face" d="M40 8c-17 0-27 17-20 29 6 11 23 14 33 3-12 4-23-4-22-15 0-7 4-13 9-17Z"/>
+              <g class="sky-stars">
+                <path d="m52 11 .8 3.5 3.4 1-3.4 1-.8 3.4-1-3.4-3.2-1 3.2-1Z"/>
+                <path d="m58 24 .7 2.3 2.3 .7-2.3 .7-.7 2.3-.7-2.3-2.3-.7 2.3-.7Z"/>
+              </g>
+            </g>
+          </g>
+        </g>
+        <path class="sky-horizon" d="M11 47q10-4 21-3t24 0"/>
+        <path class="sky-ripple" d="m19 50 10 1m6 0 13-1" opacity=".5"/>
+      </svg>
+    </span>
+    <span class="theme-label">Light mode</span>
+  </button>
+  <dialog id="readme-pulls" aria-labelledby="readme-pull-title">
+    <div class="dialog-head">
+      <div><h2 id="readme-pull-title">Merged pull requests</h2><p><span data-pr-count>213</span> public contributions to other repositories</p></div>
+      <button type="button" class="dismiss ink-hover-box" aria-label="Close pull requests">×</button>
+    </div>
+    <div class="archive-controls">
+      <label for="readme-filter" class="sr-only">Find a pull request</label>
+      <span class="ink-field">
+        <svg class="ink-search-icon" viewBox="0 0 18 18" aria-hidden="true"><circle cx="7.8" cy="7.8" r="4.8"/><path d="m11.4 11.4 3.8 3.9"/></svg>
+        <input id="readme-filter" type="search" placeholder="Search by repo, title, or #number…" autocomplete="off" autofocus>
+        <button type="button" class="archive-search-clear" id="archive-clear" aria-label="Clear search" hidden>×</button>
+      </span>
+      <div class="archive-toolbar">
+        <div class="archive-seg" role="group" aria-label="Filter by repository stars">
+          <span class="archive-seg-label" aria-hidden="true"><svg class="gh-star" viewBox="0 0 16 16"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg>Stars</span>
+          <button type="button" class="archive-seg-btn" data-min-stars="0" aria-pressed="true">All</button>
+          <button type="button" class="archive-seg-btn" data-min-stars="1000" aria-pressed="false">1k+</button>
+          <button type="button" class="archive-seg-btn" data-min-stars="10000" aria-pressed="false">10k+</button>
+          <button type="button" class="archive-seg-btn" data-min-stars="50000" aria-pressed="false">50k+</button>
+        </div>
+        <div class="archive-meta-controls">
+          <div class="archive-sort-group" role="group" aria-label="Sort pull requests">
+            <button type="button" class="archive-sort-btn" data-archive-sort="newest" aria-pressed="true">Newest</button>
+            <button type="button" class="archive-sort-btn" data-archive-sort="stars" aria-pressed="false">Most stars</button>
+          </div>
+          <span class="archive-showing" id="archive-showing" hidden></span>
+          <button type="button" class="archive-reset-btn" id="archive-reset" hidden>Reset</button>
+        </div>
+      </div>
+    </div>
+    <p class="archive-empty" hidden>No pull requests match that filter.</p>
+    <div class="archive-list-shell">
+      <ul class="archive-list"></ul>
+      <div class="archive-scrollbar" aria-hidden="true" hidden><span class="archive-scroll-thumb"></span></div>
+    </div>
+    <div class="archive-pager" id="archive-pager" hidden>
+      <span class="archive-pager-info" id="archive-pager-info"></span>
+      <nav class="archive-pager-nav" aria-label="Pull requests pages">
+        <button type="button" class="archive-page-btn archive-page-step" id="archive-prev" aria-label="Previous page">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.8 3.5 5.2 8l4.6 4.5"/></svg>
+          <span>Prev</span>
+        </button>
+        <div class="archive-page-nums" id="archive-page-nums"></div>
+        <button type="button" class="archive-page-btn archive-page-step" id="archive-next" aria-label="Next page">
+          <span>Next</span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6.2 3.5 4.6 4.5-4.6 4.5"/></svg>
+        </button>
+      </nav>
+    </div>
+  </dialog>
+  <dialog id="shot-lightbox" aria-labelledby="shot-lightbox-caption">
+    <div class="lightbox-head">
+      <span id="shot-lightbox-caption" class="lightbox-caption"></span>
+      <button type="button" class="dismiss ink-hover-box" aria-label="Close maximized screenshot">×</button>
+    </div>
+    <div class="lightbox-stage">
+      <img id="shot-lightbox-img" src="" alt="">
+    </div>
+  </dialog>
+</div>
+<script type="application/json" id="color-pr-data">[["wtfutil/wtf", 2200, "github: escape bracketed tags in pull request and issue titles", "2026-11-28"], ["wtfutil/wtf", 2199, "utils: wrap row content in region tags to restore tview auto-scroll", "2026-11-28"], ["go-mysql-org/go-mysql", 1211, "fix(client): log connection failures in NewPool and document nil return on error", "2026-11-28"], ["liblouis/liblouisutdml", 130, "Free memory allocated by lou_getProgramPath in set_paths (fixes #128)", "2026-11-27"], ["prometheus/client_golang", 2217, "examples: add native histogram example with fine-tuning knobs", "2026-11-26"], ["elliotchance/orderedmap", 66, "feat: add Swap method to exchange ordering of elements", "2026-11-24"], ["temporalio/temporal", 12819, "Add keepalive dial option to local frontend gRPC connection", "2026-11-23"], ["openbao/openbao", 4344, "command: allow operator generate-root -decode without token", "2026-11-23"], ["reviewdog/reviewdog", 2858, "preserve stream affinity for multiline errorformat diagnostics", "2026-11-23"], ["sorokin-vladimir/tele", 339, "feat: #329 Add cli.list_limit setting and --all flag for list commands", "2026-11-22"], ["yoheimuta/protolint", 591, "feat(lint): exit with code 0 when all issues are resolved by -fix", "2026-11-21"], ["babarot/gomi", 140, "Allow forbidden_paths to protect paths non-recursively", "2026-11-21"], ["Zouuup/landrun", 66, "feat(network): support independent bind-tcp restrictions with outbound access", "2026-11-21"], ["charmbracelet/bubbles", 1064, "fix(table): adjust viewport offset in SetCursor to keep cursor row visible", "2026-11-20"], ["charmbracelet/bubbles", 1063, "fix(textinput,textarea): implement Unwrap on clipboard error messages", "2026-11-20"], ["josephsl/brailleEssentials", 13, "Fix tab replacement by spaces and dynamic width configuration", "2026-11-20"], ["liblouis/liblouis", 2114, "Fix documentation for backtick in context and multipass opcodes", "2026-11-18"], ["ThreeDotsLabs/watermill-sql", 63, "fix(sql): preserve unacked batch messages when ack deadline expires", "2026-11-18"], ["mattn/go-colorable", 85, "fix(colorable_windows): handle redirected console handles safely", "2026-11-17"], ["spf13/pflag", 518, "fix: initialize default Usage function on NewFlagSet and Init", "2026-11-16"], ["muety/wakapi", 995, "fix(auth): auto-refresh active user session cookies", "2026-11-15"], ["foxcpp/maddy", 900, "feat(config): add appropriate default directories for non-Linux platforms", "2026-11-15"], ["kisielk/errcheck", 292, "test: add injectPackages helper for temporary package tests", "2026-11-15"], ["uptrace/bun", 1450, "test: cover m2m relations on extended models", "2026-11-14"], ["version-fox/vfox", 720, "feat(shell): print the Nushell hook to stdout and accept nu as a shell name", "2026-11-14"], ["redis/go-redis", 4195, "fix(pubsub): apply streaming credentials provider to RESP3 connections", "2026-11-13"], ["dequelabs/cauldron", 2564, "fix(styles): resolve undefined gray-70 variable in dark topbar border", "2026-11-13"], ["sinonjs/fake-timers", 592, "fix: skip firing timers cleared during job execution in callTimer", "2026-11-13"], ["dexidp/dex", 5084, "fix(storage/ent): permit empty optional fields for AuthCode and Client", "2026-11-12"], ["go-ini/ini", 415, "fix(key): prevent stack overflow on cyclic key variable references", "2026-11-11"], ["grafana/grafana", 137261, "gitsync: clarify repository folder default path in dashboard save modal", "2026-11-10"], ["ltaoo/wx_channels_download", 579, "fix(log): add log level filtering and stdout output controls", "2026-11-10"], ["quasilyte/go-ruleguard", 490, "ruleguard: avoid redundant recursive package traversal in addCachedPackage", "2026-11-10"], ["pierrec/lz4", 286, "feat: add dictionary support to Writer compression", "2026-11-10"], ["coredns/coredns", 8725, "plugin/test: use expfmt.NewTextParser with LegacyValidation scheme", "2026-11-09"], ["dexidp/dex", 5085, "fix(server/grants): set Cache-Control and Pragma headers on device-grant token responses", "2026-11-09"], ["amacneil/dbmate", 853, "feat(postgres): add --migration-application-name", "2026-11-09"], ["podman-container-tools/podman", 29898, "pkg/machine: apply ro mount option to virtiofs and 9p shares", "2026-11-08"], ["muety/wakapi", 994, "refactor(cache): replace abandoned patrickmn/go-cache with jellydator/ttlcache", "2026-11-08"], ["sorokin-vladimir/tele", 317, "chat: normalize heart reaction to emoji presentation", "2026-11-07"], ["timakin/bodyclose", 84, "fix(analyzer): ignore unclosed response bodies for http.Head calls", "2026-11-07"], ["jgautheron/goconst", 67, "fix: clarify ignore-tests behavior and precedence documentation", "2026-11-07"], ["adhocore/gronx", 79, "fix: evaluate minute-precision cron expressions with minute precision in IsDue and BatchDue", "2026-11-05"], ["prometheus/client_golang", 2153, "exp/api/remote: validate confirmation before writing stats headers", "2026-11-04"], ["gitmoot/workspace-janitor", 63, "internal/collect: synchronize armed flag in TestRunBoundedDropsLateResultBeforeContextCancellationLands", "2026-11-04"], ["frain-dev/convoy", 2878, "fix(controlplane): provide fallback error message for non-ServiceError login failures", "2026-11-02"], ["rabbitmq/amqp091-go", 413, "Guard prefetchSize in Channel.Qos and deprecate QosConfig.PrefetchSize", "2026-11-02"], ["briandowns/spinner", 171, "fix: synchronize active status access under lock to prevent data race", "2026-11-02"], ["avast/retry-go", 163, "fix: honor attemptsForError and prevent uint underflow when attempts is zero", "2026-11-02"], ["d5/tengo", 488, "fix(stdlib): import time/tzdata for reliable timezone lookup in times.in_location", "2026-11-01"], ["AAClause/nvda-OpenAI", 140, "Support Custom OpenAI-compatible endpoints for speech-to-text transcription (Fixes #136)", "2026-11-01"], ["chrys87/fenrir", 72, "fix(word_echo): prevent duplicate word echo on consecutive spaces", "2026-11-01"], ["aptly-dev/aptly", 1648, "fix(api): handle concurrent snapshot deletion during list endpoint", "2026-10-31"], ["noborus/trdsql", 347, "fix(csv): warn on truncated columns when row exceeds schema", "2026-10-31"], ["devploit/nomore403", 60, "fix: [Feature]: Add Docker Support", "2026-10-30"], ["public-ui/kolibri", 11328, "test(textarea): verify _spellCheck false and update migration plan", "2026-10-29"], ["public-ui/kolibri", 11323, "docs: update dead blob/main links to blob/develop across readmes and stylelint rules", "2026-10-29"], ["Gentleman-Programming/gentle-ai", 5459, "feat(review): add opt-in native STATUS phase timing diagnostics", "2026-10-29"], ["go-mysql-org/go-mysql", 1212, "fix(mysql): encode empty string as length-encoded string in BuildSimpleTextResultset", "2026-10-29"], ["google/go-cmp", 410, "cmpopts: add EquateApproxDuration", "2026-10-29"], ["fe3dback/go-arch-lint", 91, "fix(scanner): tolerate missing optional std packages during Go standard library load", "2026-10-29"], ["wader/fq", 1408, "bitio: optimize MultiReader segment lookup with binary search", "2026-10-28"], ["daveshanley/vacuum", 982, "Improve error message for failed not validation", "2026-10-28"], ["open-policy-agent/regal", 2114, "feat(rules): add bugs/impossible-default", "2026-10-27"], ["sorokin-vladimir/tele", 316, "fix(tg): assign peer ID to SenderID for incoming messages without FromID", "2026-10-27"], ["google/go-github", 4657, "fix: Restore request body on primary rate limit retry", "2026-10-26"], ["fortio/fortio", 1176, "build(deps): migrate to github.com/jhump/protoreflect/v2", "2026-10-26"], ["chriso345/gspl", 21, "fix(brancher): remove package-global `branchFunc` to avoid data race under concurrent solves", "2026-10-26"], ["projectdiscovery/nuclei", 7857, "perf(protocols/http): defer building FullResponseString when unused by operators", "2026-10-25"], ["dundee/gdu", 692, "fix(analyze): zero disk usage instead of apparent size for online-only files", "2026-10-25"], ["public-ui/kolibri", 11327, "fix(button): fallback to top tooltip alignment when reset", "2026-10-24"], ["public-ui/kolibri", 11300, "test(tooltip): add regression tests for Escape keydown listener lifecycle", "2026-10-24"], ["shirou/gopsutil", 2173, "[sensors][freebsd]: implement TemperaturesWithContext", "2026-10-24"], ["logrusorgru/aurora", 30, "Add NO_COLOR environment variable support", "2026-10-24"], ["valyala/fasthttp", 2451, "Export KeepBodyBuffer on Request and Response", "2026-10-23"], ["projectdiscovery/katana", 1882, "fix(headless): respect system-chrome option in headless mode", "2026-10-23"], ["securego/gosec", 1796, "fix(g602): recognize equality comparison in minimumLenForBranch", "2026-10-23"], ["daisy/MathCAT", 837, "canonicalize double exclamation !! to speak as double factorial", "2026-10-23"], ["lindell/multi-gitter", 633, "feat: support XDG Base Directory Specification for config location", "2026-10-23"], ["public-ui/kolibri", 11324, "refactor(components): remove dead kol-span hide-label rule from _global.scss", "2026-10-22"], ["public-ui/kolibri", 11307, "test(link): verify _hideLabel without label omits aria-label", "2026-10-21"], ["open-policy-agent/regal", 2124, "fix(lsp): eliminate data races during concurrent embedded module compilation and connection setup", "2026-10-21"], ["cubrid-lab/cubrid-kubernetes-operator", 470, "fix(api): validate cluster names against generated Service limits", "2026-10-21"], ["pion/rtcp", 235, "fix: return error on packet length overflow in TransportLayerCC and CCFeedbackReport", "2026-10-21"], ["public-ui/kolibri", 11086, "fix(components): align aria-describedby and aria-invalid with FormField message rendering", "2026-10-20"], ["public-ui/kolibri", 11084, "fix(components): update counter DOM on runtime changes to hasCounter and maxLengthBehavior", "2026-10-20"], ["291-Group/LAN-Orangutan", 55, "feat(device): support editing and adding custom device types", "2026-10-20"], ["public-ui/kolibri", 11255, "test(kol-input-password): test _autoComplete watch binding via element property change", "2026-10-19"], ["public-ui/kolibri", 11087, "fix(components): update has-value class immediately on value changes across all text fields", "2026-10-19"], ["miniflux/v2", 4554, "feat(integration): add Gotify push notification support", "2026-10-19"], ["cloudposse/atmos", 3253, "feat(auth): cap Azure PIM activation duration at role policy maximum", "2026-10-19"], ["valyala/fasthttp", 2452, "fasthttpadaptor: add support for ResponseController SetReadDeadline and SetWriteDeadline", "2026-10-19"], ["securego/gosec", 1773, "fix(g602): track statically known lengths for append results in slice bounds check", "2026-10-19"], ["prometheus/procfs", 882, "cpuinfo: parse arm64 CPU implementer, variant, and part", "2026-10-19"], ["jhillyerd/enmime", 420, "fix: return stdlib net/textproto.MIMEHeader from DecodeHeaders", "2026-10-19"], ["go-resty/resty", 1224, "feat(multipart/enhancement): populate FormData for SetFiles and calculate Content-Length", "2026-10-18"], ["amacneil/dbmate", 856, "fix: roll back multi-section migrations in reverse order", "2026-10-18"], ["odvcencio/gotreesitter", 1481, "fix(swift): resolve newline parsing preceding directives", "2026-10-17"], ["dnote/dnote", 725, "fix(cli): correct zsh autocompletion header and autoload configuration", "2026-10-17"], ["dnote/dnote", 724, "fix(cli): prevent rune truncation in note preview formatting for multibyte characters", "2026-10-17"], ["shopspring/decimal", 457, "feat: add NewFromBigFloat constructor", "2026-10-17"], ["frain-dev/convoy", 2877, "fix(controlplane): insert missing source verifier and persist provider", "2026-10-16"], ["redis/rueidis", 1035, "feat(cmds): add Start and Stop to ZRANGE and ZRANGESTORE builders", "2026-10-16"], ["nikolaydubina/go-recipes", 316, "fix: shape-of-go site updates", "2026-10-16"], ["azrtydxb/procoder", 304, "security: scan uv.lock for python dependency vulnerabilities", "2026-10-16"], ["speakeasy-api/openapi", 269, "chore: migrate from gopkg.in/yaml.v3 to go.yaml.in/yaml/v3", "2026-10-16"], ["Zouuup/landrun", 65, "sandbox: target Landlock ABI 10 with UDP network restrictions", "2026-10-16"], ["web-infra-dev/rslint", 2413, "feat(import): support CJS named exports resolution", "2026-10-15"], ["macbre/sql-metadata", 694, "fix: preserve T-SQL temp table names in strip_comments", "2026-10-15"], ["maltzsama/baleia", 148, "test(temporal): synchronize slice append in TestLensTableHealth_FanOut", "2026-10-15"], ["lqqyt2423/go-mitmproxy", 111, "fix(helper): prevent nil pointer dereference on socks5 dial failure", "2026-10-15"], ["aandrew-me/tgpt", 511, "Fix truncated output for deepseek-web provider", "2026-10-14"], ["klauspost/pgzip", 75, "feat: Parallel zlib writer implementation", "2026-10-14"], ["tomarrell/wrapcheck", 70, "fix: determine error interface implementation in isError", "2026-10-14"], ["JackReis/neurodivergent-visual-org", 6, "fix(marketplace): set strict true to prevent manifest conflict on load", "2026-10-14"], ["psaab/xpf", 12541, "config: reject unknown route-filter match types (#12538)", "2026-10-13"], ["asterics/Asterics-AAC", 864, "Upgrade jquery-contextmenu to 2.9.2", "2026-10-13"], ["projectdiscovery/uncover", 762, "feat(sources): add balance and quota check across search providers", "2026-10-13"], ["projectdiscovery/uncover", 761, "fix(criminalip): url encode search query parameters and handle multiple queries", "2026-10-13"], ["sorokin-vladimir/tele", 304, "fix(settings): allow cursor navigation into keybinding sections in settings overlay", "2026-10-13"], ["sorokin-vladimir/tele", 302, "fix(help): display long key bindings in full and measure width by cells", "2026-10-13"], ["stretchr/objx", 172, "Differentiate nil values from missing keys in Map.Has", "2026-10-13"], ["innerwall-dev/innerwall", 53, "agent: redial directed reconnects immediately and reset attempt counter on stream establishment", "2026-10-13"], ["boyter/scc", 782, "docs(benchmark): align LineJudge and LineBench representation with accuracy tests", "2026-10-12"], ["PuerkitoBio/goquery", 615, "fix: account for form ancestor context in HTML fragment cache", "2026-10-12"], ["pointlander/peg", 205, "fix(tree): eliminate redundant switch condition checks in generated parsers", "2026-10-12"], ["StephenButtolph/canoto", 184, "perf(generator): eliminate redundant duplicate check on initial oneof field", "2026-10-12"], ["cartertemm/AI-content-describer", 109, "feat(gemini): update Gemini model list with current production releases", "2026-10-12"], ["olebedev/when", 54, "feat: expose Duration field on Result struct", "2026-10-12"], ["afreidah/s3-orchestrator", 1656, "reconcile: treat pending_objects paths as tracked during sync", "2026-10-11"], ["helmfile/vals", 1338, "fix(openbao): resolve API path correctly for OpenBao secret lookups", "2026-10-11"], ["go-resty/resty", 1242, "feat(enhancement): capture injected headers in debug output", "2026-10-11"], ["d5/tengo", 487, "fix(objects): support converting json.Number in FromInterface", "2026-10-11"], ["pierrec/lz4", 288, "fix(cmd/lz4c): write errors to stderr and exit with status 1", "2026-10-11"], ["pierrec/lz4", 285, "fix: Compression level scaling", "2026-10-11"], ["njdaniel/conch", 200, "cli/tui: sanitize user name in status bar view", "2026-10-11"], ["yusiwen/TinyCode", 177, "tests(agent): cover the OpenAI batch request bound", "2026-10-11"], ["bex-co/bex", 88, "chore(toolchain): resolve pinned build-toolchain image digest drift", "2026-10-11"], ["gin-gonic/gin", 4878, "feat(routergroup): include HTTP QUERY method in Any", "2026-10-10"], ["projectdiscovery/httpx", 2662, "fix(runner): prevent data race during rate limiter initialization", "2026-10-10"], ["projectdiscovery/httpx", 2661, "fix(runner): preserve last header in raw request files without trailing newline", "2026-10-10"], ["smart-mcp-proxy/mcpproxy-go", 1484, "fix: detect config changes for require_mcp_auth and handle residual edge cases", "2026-10-10"], ["muety/wakapi", 993, "perf(summary): optimize all-time project filtering query execution", "2026-10-10"], ["muety/wakapi", 992, "fix(aggregation): ensure mutual exclusion in aggregation lock handling", "2026-10-10"], ["pterm/pterm", 814, "feat(table): support custom box printer configuration for table rendering", "2026-10-10"], ["pterm/pterm", 813, "fix(prefix): calculate multi-line indent using visual width for wide characters", "2026-10-10"], ["Gaurav-Gosain/tuios", 616, "feat(workspace): add bindable next_workspace and prev_workspace cycling actions", "2026-10-10"], ["pulseaiclub/phi", 312, "test(bashtool): add unit tests covering bash tool handler branches", "2026-10-10"], ["rasonyang/freesbc", 175, "edge: identify provisional 183 responses by headers in offerless test", "2026-10-10"], ["houqp/sqlvet", 51, "build(deps): update golang.org/x/tools for modern Go compatibility", "2026-10-10"], ["public-ui/kolibri", 11082, "fix(select): forward disabled state to optgroup and nested options", "2026-10-09"], ["ota-meshi/eslint-plugin-yml", 675, "fix(types): support exactOptionalPropertyTypes for flat configs", "2026-10-09"], ["kisielk/errcheck", 288, "feat: report unchecked errors from channel receive statements", "2026-10-09"], ["kisielk/errcheck", 287, "feat: ignore errors.AsType return checks alongside errors.As", "2026-10-09"], ["public-ui/kolibri", 11073, "fix(textarea): forward _spellCheck attribute to native textarea", "2026-10-08"], ["dop251/goja", 771, "Preserve lone UTF-16 surrogates in string case conversions", "2026-10-08"], ["peterh/liner", 166, "Document unsupported mode fallback for long prompts", "2026-10-08"], ["peterh/liner", 165, "windows: peek console input to accurately detect actionable waiting input", "2026-10-08"], ["public-ui/kolibri", 11085, "fix(input-password): show autocomplete devHint on initial component load", "2026-10-07"], ["public-ui/kolibri", 11081, "fix(samples): resolve icon asset paths relative to base URL", "2026-10-07"], ["public-ui/kolibri", 11080, "feat(samples): add disabled inline link sample", "2026-10-07"], ["revive-lint/revive", 1859, "import-alias-naming: reset configuration", "2026-10-07"], ["revive-lint/revive", 1856, "file-length-limit: reset configuration", "2026-10-07"], ["vue-a11y/eslint-plugin-vuejs-accessibility", 1486, "fix(form-control-has-label): recognize title attribute per WCAG H65", "2026-10-07"], ["Azure/azure-dev", 10299, "Emit noop instead of missing_data for insufficient issue details in issue triage", "2026-10-06"], ["dequelabs/cauldron", 2555, "fix(Accordion): reset first and last child margins in accordion panel", "2026-10-06"], ["paul-thebaud/v-phone-input", 75, "feat: add exampleType option to customize phone number example type", "2026-10-06"], ["raviqqe/muffet", 1067, "Support raw deflate fallback on decompression failure", "2026-10-05"], ["dundee/gdu", 686, "fix: support ino in --output-attrs to preserve hardlinks", "2026-10-05"], ["editorconfig-checker/editorconfig-checker", 634, "fix(encoding): allow backspace control character in text files", "2026-10-05"], ["sorokin-vladimir/tele", 296, "Separate composer attachment chip from reply preview and paint chip canvas", "2026-10-05"], ["kisielk/errcheck", 285, "Check for errors returned from iterators", "2026-10-05"], ["kisielk/errcheck", 284, "Add -version flag", "2026-10-05"], ["pulseaiclub/phi", 271, "feat(tui): fast code selection and navigation in /code", "2026-10-05"], ["WhatSock/w3c-alternative-text-computation", 24, "fix(accname): skip step 2E embedded control value when role is presentation or none", "2026-10-05"], ["jessevdk/go-flags", 434, "Support encoding.TextUnmarshaler interface", "2026-10-04"], ["benbowes/react-responsive-select", 245, "Fix onListen reporting isOpen as false when changing multiselect options (#170)", "2026-10-04"], ["reginacas/sense-ui", 203, "fix(a11y): autofocus persistent panel when opened and add navigation guidance", "2026-10-04"], ["eslint-community/eslint-plugin-n", 572, "fix: properly handle extension override mappings in file-extension-in-import", "2026-10-03"], ["candid82/joker", 531, "Add task runner functionality", "2026-10-03"], ["runkids/skillshare", 357, "fix(pull): refuse root-scope first pull when remote tracks config.yaml", "2026-10-03"], ["rndusr/stig", 282, "Add url-announce filter and tracker replace command", "2026-10-03"], ["benbowes/react-responsive-select", 244, "Fix onChange callback not triggering for MultiSelect", "2026-10-03"], ["kiki-ki/go-qo", 93, "ci(release): migrate Homebrew tap from brews to homebrew_casks", "2026-10-03"], ["public-ui/kolibri", 11074, "fix(progress): add column-gap between value and unit in bar variant", "2026-10-02"], ["dequelabs/cauldron", 2553, "fix(Accordion): stop AccordionTrigger className replacing Accordion__trigger", "2026-10-02"], ["charmbracelet/bubbletea", 1836, "fix(tty): fall back to default dimensions when terminal size is 0x0", "2026-10-02"], ["securego/gosec", 1766, "fix(fileperms): resolve constant file and directory permissions", "2026-10-02"], ["deckarep/golang-set", 209, "fix: prevent deadlock during concurrent AppendFrom in opposite directions", "2026-10-02"], ["briandowns/spinner", 170, "fix: prevent deadlock and channel blocking on rapid Stop and Restart", "2026-10-02"], ["AceCentre/Echo", 89, "Filter emojis from speech synthesis utterances", "2026-10-02"], ["ifrederico/accessible-web-widget", 27, "fix: preserve consistent base size for nested DOM elements when scaling text", "2026-10-02"], ["AAClause/BrailleExtender", 162, "Fix saving unchecked state for automatic braille table in preferred tables (#152)", "2026-10-01"], ["ahmedthebest31/navsounds", 60, "Prevent overlapping sounds during rapid navigation and add togglebutton fallback", "2026-10-01"], ["WhatSock/w3c-alternative-text-computation", 25, "Fix: Expose children of hidden elements referenced by aria-labelledby (fixes #19)", "2026-10-01"], ["public-ui/kolibri", 11083, "fix(link): omit aria-label when hide-label is set without label", "2026-09-30"], ["public-ui/kolibri", 11079, "refactor(samples): remove unused ButtonLink image sample", "2026-09-30"], ["public-ui/kolibri", 11072, "fix(ci): point CLA document link to develop branch", "2026-09-30"], ["dictation-toolbox/Caster", 982, "docs(ccr): document how to disable languages and programming rules", "2026-09-30"], ["dictation-toolbox/Caster", 981, "fix(stack): evict completed items first to keep asynchronous actions cancellable", "2026-09-30"], ["un-ts/prettier", 529, "docs(sql): mark indentStyle option as deprecated", "2026-09-30"], ["un-ts/eslint-plugin-import-x", 521, "docs: document ESLint 10 support in README", "2026-09-30"], ["cartertemm/AI-content-describer", 105, "fix(ui_viewer): handle unexpected errors and empty results with tone and speech", "2026-09-30"], ["chrys87/fenrir", 74, "Add voice cycling on the fly via shortcuts and quickMenu (Fixes #68)", "2026-09-30"], ["chrys87/fenrir", 73, "fix(clipboard): preserve line breaks when copying and pasting marked text", "2026-09-30"], ["chrys87/fenrir", 71, "fix(word_echo): trigger word echo on punctuation characters", "2026-09-30"], ["public-ui/kolibri", 11062, "fix(tooltip): remove keydown listener for Escape on hide and destroy", "2026-09-29"], ["MODSetter/SurfSense", 2018, "fix(ui): connect tooltip descriptions to screen readers with role and aria-describedby", "2026-09-29"], ["y3owk1n/neru", 1718, "feat(hints): add exit-on-unmatched flag to dismiss overlay on unmatched key", "2026-09-29"], ["guidepup/virtual-screen-reader", 238, "fix: support `.press()` with `Shift` resulting in capitalisation", "2026-09-29"], ["eslint-community/eslint-plugin-jsx-a11y-x", 107, "Cleanup `accessible-emoji` and `no-onchange` docs", "2026-09-29"], ["cartertemm/AI-content-describer", 104, "Send Gemini API key in x-goog-api-key header instead of query param (fixes #97)", "2026-09-29"], ["C-Loftus/sight-free-talon", 48, "Update NVDA addon compatibility for NVDA 2025 and 2026", "2026-09-28"]]</script>
+<script type="application/json" id="color-repo-stars">{"291-Group/LAN-Orangutan": 1202, "AAClause/BrailleExtender": 20, "AAClause/nvda-OpenAI": 31, "AceCentre/Echo": 2, "Azure/azure-dev": 573, "C-Loftus/sight-free-talon": 28, "Gaurav-Gosain/tuios": 6860, "Gentleman-Programming/gentle-ai": 9662, "JackReis/neurodivergent-visual-org": 80, "MODSetter/SurfSense": 17246, "PuerkitoBio/goquery": 14996, "StephenButtolph/canoto": 21, "ThreeDotsLabs/watermill-sql": 94, "WhatSock/w3c-alternative-text-computation": 22, "Zouuup/landrun": 2360, "aandrew-me/tgpt": 3308, "adhocore/gronx": 514, "afreidah/s3-orchestrator": 86, "ahmedthebest31/navsounds": 30, "amacneil/dbmate": 7575, "aptly-dev/aptly": 2893, "asterics/Asterics-AAC": 128, "avast/retry-go": 2961, "azrtydxb/procoder": 212, "babarot/gomi": 580, "benbowes/react-responsive-select": 109, "bex-co/bex": 1007, "boyter/scc": 8910, "briandowns/spinner": 2533, "candid82/joker": 1778, "cartertemm/AI-content-describer": 71, "charmbracelet/bubbles": 9080, "charmbracelet/bubbletea": 45934, "chriso345/gspl": 1, "chrys87/fenrir": 58, "cloudposse/atmos": 1423, "coredns/coredns": 14468, "cubrid-lab/cubrid-kubernetes-operator": 2, "d5/tengo": 3850, "daisy/MathCAT": 132, "daveshanley/vacuum": 1155, "deckarep/golang-set": 4782, "dequelabs/cauldron": 133, "devploit/nomore403": 1954, "dexidp/dex": 11283, "dictation-toolbox/Caster": 361, "dnote/dnote": 3102, "dop251/goja": 7210, "dundee/gdu": 6233, "editorconfig-checker/editorconfig-checker": 660, "elliotchance/orderedmap": 1031, "eslint-community/eslint-plugin-jsx-a11y-x": 60, "eslint-community/eslint-plugin-n": 352, "fe3dback/go-arch-lint": 629, "fortio/fortio": 3739, "foxcpp/maddy": 6145, "frain-dev/convoy": 2894, "gin-gonic/gin": 89636, "gitmoot/workspace-janitor": 1, "go-ini/ini": 3538, "go-mysql-org/go-mysql": 4979, "go-resty/resty": 11831, "google/go-cmp": 4685, "google/go-github": 11351, "grafana/grafana": 78335, "guidepup/virtual-screen-reader": 158, "helmfile/vals": 798, "houqp/sqlvet": 500, "ifrederico/accessible-web-widget": 23, "innerwall-dev/innerwall": 2, "jessevdk/go-flags": 2693, "jgautheron/goconst": 320, "jhillyerd/enmime": 528, "josephsl/brailleEssentials": 5, "kiki-ki/go-qo": 406, "kisielk/errcheck": 2535, "klauspost/pgzip": 1212, "liblouis/liblouis": 358, "liblouis/liblouisutdml": 30, "lindell/multi-gitter": 1250, "logrusorgru/aurora": 1494, "lqqyt2423/go-mitmproxy": 1597, "ltaoo/wx_channels_download": 10897, "macbre/sql-metadata": 889, "maltzsama/baleia": 1, "mattn/go-colorable": 819, "miniflux/v2": 9990, "muety/wakapi": 4483, "nikolaydubina/go-recipes": 4812, "njdaniel/conch": 1, "noborus/trdsql": 2174, "odvcencio/gotreesitter": 589, "olebedev/when": 1466, "open-policy-agent/regal": 417, "openbao/openbao": 9319, "ota-meshi/eslint-plugin-yml": 186, "paul-thebaud/v-phone-input": 82, "peterh/liner": 1100, "pierrec/lz4": 975, "pion/rtcp": 165, "podman-container-tools/podman": 33431, "pointlander/peg": 1122, "projectdiscovery/httpx": 10671, "projectdiscovery/katana": 17912, "projectdiscovery/nuclei": 33440, "projectdiscovery/uncover": 3131, "prometheus/client_golang": 6052, "prometheus/procfs": 888, "psaab/xpf": 8, "pterm/pterm": 5572, "public-ui/kolibri": 292, "pulseaiclub/phi": 1013, "quasilyte/go-ruleguard": 881, "rabbitmq/amqp091-go": 2047, "rasonyang/freesbc": 418, "raviqqe/muffet": 2619, "redis/go-redis": 22292, "redis/rueidis": 2995, "reginacas/sense-ui": 16, "reviewdog/reviewdog": 9779, "revive-lint/revive": 5575, "rndusr/stig": 627, "runkids/skillshare": 3466, "securego/gosec": 9030, "shirou/gopsutil": 11945, "shopspring/decimal": 7531, "sinonjs/fake-timers": 862, "smart-mcp-proxy/mcpproxy-go": 439, "sorokin-vladimir/tele": 262, "speakeasy-api/openapi": 280, "spf13/pflag": 2789, "stretchr/objx": 878, "temporalio/temporal": 24756, "timakin/bodyclose": 325, "tomarrell/wrapcheck": 374, "un-ts/eslint-plugin-import-x": 786, "un-ts/prettier": 356, "uptrace/bun": 5006, "valyala/fasthttp": 23528, "version-fox/vfox": 4022, "vue-a11y/eslint-plugin-vuejs-accessibility": 322, "wader/fq": 10644, "web-infra-dev/rslint": 462, "wtfutil/wtf": 17159, "y3owk1n/neru": 964, "yoheimuta/protolint": 697, "yusiwen/TinyCode": 0}</script>
+<script>
+(() => {
+  const root = document.getElementById('portfolio-readme');
+  const requests = JSON.parse(document.getElementById('color-pr-data').textContent);
+  const starsEl = document.getElementById('color-repo-stars');
+  const repoStars = starsEl ? JSON.parse(starsEl.textContent || '{}') : {};
+  const formatStars = count => (typeof count === 'number' && Number.isFinite(count))
+    ? (count >= 1000 ? (count / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(count))
+    : '';
+  root._repoStars = repoStars;
+  root._formatStars = formatStars;
+  for (const badge of root.querySelectorAll('[data-repo-stars]')) {
+    const val = formatStars(repoStars[badge.dataset.repoStars]);
+    const out = badge.querySelector('.repo-star-count');
+    if (val && out) out.textContent = val;
+  }
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // --- 1. Hand-drawn 3-exposure ink outlines (adapted from desk-lamp.js) ---
+  const inkOutlines = [
+    'M9 2Q40 1.7 70 2L147 2.15Q182 1.85 218 2L292 1.9L350 2Q357.8 2 358 9Q358.25 18 358 29L358 39Q357.8 46 350 46L292 45.9L218 46Q182 45.85 147 46.15L70 46Q40 45.7 9 46Q2 46 2 39L2.15 24L2 9Q2.05 2.1 9 2Z',
+    'M9 2.15L61 2Q94 1.6 123 2.1L197 2Q232 2.35 266 2.05L318 1.8L350 2.1Q357.5 2.4 358 9.2L357.65 24Q358.4 32 358 39Q357.4 46 350 46.1L318 45.8L266 46.05Q232 46.35 197 46L123 46.1Q94 45.6 61 46L9 46.15Q2.35 45.7 2 39L1.8 29L2.35 15L2.1 9Q2.35 2 9 2.15Z',
+    'M9 1.95L45 2.15Q73 2.4 103 1.85L172 2.05L235 2Q268 1.7 303 2.12L350 2Q358.2 2.1 357.8 9L358.3 18L357.9 31L358.1 39Q358 46.25 350 46L303 46.12Q268 45.7 235 46L172 46.05L103 45.85Q73 46.4 45 46.15L9 45.95Q1.8 46.1 2.15 39L2.35 32L1.85 19L2 9Q1.85 2.35 9 1.95Z'
+  ];
+  const inkContourMarkup = '<svg class="ink-contour" viewBox="0 0 360 48" preserveAspectRatio="none" aria-hidden="true">' +
+    inkOutlines.map(d => '<path vector-effect="non-scaling-stroke" d="' + d + '"/>').join('') + '</svg>';
+
+  for (const box of root.querySelectorAll('.ink-hover-box')) {
+    if (!box.querySelector(':scope > .ink-contour')) {
+      box.insertAdjacentHTML('beforeend', inkContourMarkup);
+    }
+  }
+
+  // Hand-drawn cues & screenshot frames matching our monochrome sketch design system
+  const cueIconBody = '<path class="sketch-fold" d="M4 5.2 17.5 2.4l2 10.6L6 15.6Z"/>' +
+    '<path class="cue-card-front sketch-paper" d="M2 3.5Q9.5 2.6 17 3.6L16.5 14.1Q9.5 14.9 2.4 13.8Z"/>' +
+    '<circle cx="6.4" cy="7.1" r="1.15" class="sketch-ink-fill"/>' +
+    '<path d="m4.8 11.7 3.2-3 2.5 2 1.9-1.6 2.5 2.6"/>';
+  for (const btn of root.querySelectorAll('.uni-expand-btn')) {
+    const icon = btn.querySelector('.uni-expand-icon');
+    if (icon) {
+      icon.setAttribute('viewBox', '0 0 22 17');
+      icon.innerHTML = cueIconBody;
+    }
+  }
+
+  // Screenshot cards render cleanly as floating elevations without wireframe overlay paths.
+
+  // Wide-aspect 3-exposure hand-drawn contour matching search input proportions
+  const fieldOutlines = [
+    'M12 2.2Q164 1.6 328 2.1T644 2.2Q653.8 2.4 654 12V32Q653.6 41.6 644 41.8Q492 42.3 328 41.9T12 41.8Q2.2 41.4 2 32V12Q2.4 2.3 12 2.2Z',
+    'M12 2.4Q198 2.8 352 1.9T644 2.4Q654.1 2.7 653.7 12.2L654.2 31.8Q653.4 41.8 644 42Q464 41.5 304 42.1T12 42Q2.5 41.7 1.9 31.8L2.3 12.2Q2.1 2.1 12 2.4Z',
+    'M12 1.9Q138 2.4 310 2.0T644 1.9Q653.6 2.1 654.2 11.8L653.8 32.2Q654 41.4 644 41.6Q502 41.9 338 41.5T12 41.6Q1.9 41.9 2.2 32.2L1.8 11.8Q2.5 2.4 12 1.9Z'
+  ];
+  const inkFieldMarkup = '<svg class="ink-contour" viewBox="0 0 656 44" preserveAspectRatio="none" aria-hidden="true">' +
+    fieldOutlines.map(d => '<path vector-effect="non-scaling-stroke" d="' + d + '"/>').join('') + '</svg>';
+  const ghStarPath = 'M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z';
+  const ghStarMarkup = '<svg class="gh-star" viewBox="0 0 16 16" aria-hidden="true"><path d="' + ghStarPath + '"/></svg>';
+
+  // Insert wide 3-exposure hand-drawn contour inside the search field
+  const filter = root.querySelector('#readme-filter');
+  const fieldWrap = filter?.closest('.ink-field');
+  if (fieldWrap && !fieldWrap.querySelector(':scope > .ink-contour')) {
+    fieldWrap.insertAdjacentHTML('afterbegin', inkFieldMarkup);
+  }
+
+  // Floating monochrome ink focus ring for keyboard navigation
+  {
+    const layer = document.createElement('span');
+    layer.className = 'portal-focus-ring';
+    layer.innerHTML = inkContourMarkup;
+    layer.setAttribute('aria-hidden', 'true');
+    let target;
+    let frame;
+    const resize = new ResizeObserver(scheduleFocusRing);
+
+    function updateFocusRing() {
+      const focused = document.activeElement;
+      const next = focused?.matches(':focus-visible') &&
+        !focused.closest('.ink-field') &&
+        !focused.matches('.ink-hover-box, .theme-toggle, .world-btn')
+        ? focused : null;
+      if (target !== next) {
+        target?.removeAttribute('data-portal-focus');
+        resize.disconnect();
+        target = next;
+        if (target) resize.observe(target);
+      }
+      if (!target) {
+        layer.remove();
+        return;
+      }
+      const dialog = target.closest('dialog[open]');
+      const host = dialog || document.body;
+      if (layer.parentElement !== host) host.append(layer);
+      const rect = target.getBoundingClientRect();
+      const bounds = dialog?.getBoundingClientRect();
+      const left = bounds ? bounds.left + dialog.clientLeft - dialog.scrollLeft : 0;
+      const top = bounds ? bounds.top + dialog.clientTop - dialog.scrollTop : 0;
+      layer.style.left = `${rect.left - left - 3}px`;
+      layer.style.top = `${rect.top - top - 3}px`;
+      layer.style.width = `${rect.width + 6}px`;
+      layer.style.height = `${rect.height + 6}px`;
+      target.setAttribute('data-portal-focus', '');
+    }
+
+    function scheduleFocusRing() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(updateFocusRing);
+    }
+
+    for (const event of ['focusin', 'focusout', 'keydown', 'pointerdown', 'scroll', 'resize']) {
+      window.addEventListener(event, scheduleFocusRing, { capture: true, passive: true });
+    }
+  }
+
+  // --- 2. PR Archive Search & Star Filter Modal ---
+  const pullsDialog = document.getElementById('readme-pulls');
+  const list = root.querySelector('.archive-list');
+  const scrollRail = root.querySelector('.archive-scrollbar');
+  const scrollThumb = scrollRail?.querySelector('.archive-scroll-thumb');
+  const archiveShowing = document.getElementById('archive-showing');
+  const archiveClear = document.getElementById('archive-clear');
+  const archiveReset = document.getElementById('archive-reset');
+  const archivePager = document.getElementById('archive-pager');
+  const archivePagerInfo = document.getElementById('archive-pager-info');
+  const archivePageNums = document.getElementById('archive-page-nums');
+  const archivePrev = document.getElementById('archive-prev');
+  const archiveNext = document.getElementById('archive-next');
+  const starSegIcon = root.querySelector('.archive-seg-label .gh-star');
+  const PAGE_SIZE = 50;
+  let archiveSort = 'newest';
+  let archiveMinStars = 0;
+  let archivePage = 1;
+  let archiveFiltered = [];
+  function syncArchiveScrollbar() {
+    if (!pullsDialog?.open || !list) return;
+    const ch = list.clientHeight;
+    const sh = list.scrollHeight;
+    const st = list.scrollTop;
+    const hasOverflow = sh > ch + 2 && ch > 0;
+    const maxScroll = Math.max(0, sh - ch);
+    const rem = Math.max(0, maxScroll - st);
+    const topFade = (!hasOverflow || st <= 1) ? 0 : Math.min(68, Math.round(14 + st * 1.15));
+    const bottomFade = (!hasOverflow || rem <= 1) ? 0 : Math.min(72, Math.round(14 + rem * 1.15));
+    list.style.setProperty('--mask-top', topFade + 'px');
+    list.style.setProperty('--mask-bottom', bottomFade + 'px');
+    if (!reducedMotion.matches) {
+      for (const item of list.children) {
+        const y0 = item.offsetTop - st;
+        const h = item.offsetHeight;
+        const y1 = y0 + h;
+        if (y1 < -16 || y0 > ch + 16) {
+          if (item.style.transform) item.style.transform = '';
+          continue;
+        }
+        let drift = 0;
+        let scale = 1;
+        if (topFade > 4 && y0 < topFade) {
+          const t = Math.max(0, Math.min(1, y1 / topFade));
+          const easeOut = 1 - Math.pow(1 - t, 2);
+          scale = 0.968 + 0.032 * easeOut;
+          drift = -5 * (1 - easeOut);
+        } else if (bottomFade > 4 && y1 > ch - bottomFade) {
+          const t = Math.max(0, Math.min(1, (ch - y0) / bottomFade));
+          const easeOut = 1 - Math.pow(1 - t, 2);
+          scale = 0.968 + 0.032 * easeOut;
+          drift = 5 * (1 - easeOut);
+        }
+        item.style.transform = scale < 0.999 ? `translate3d(0, ${drift.toFixed(2)}px, 0) scale(${scale.toFixed(4)})` : '';
+      }
+    }
+    if (!scrollRail || !scrollThumb) return;
+    if (!hasOverflow) {
+      scrollRail.hidden = true;
+      return;
+    }
+    scrollRail.hidden = false;
+    const railH = scrollRail.clientHeight || ch;
+    const thumbH = Math.max(30, Math.round((ch / sh) * railH));
+    const maxTop = Math.max(0, railH - thumbH);
+    const top = Math.round((st / Math.max(1, maxScroll)) * maxTop);
+    scrollThumb.style.height = thumbH + 'px';
+    scrollThumb.style.transform = `translate3d(0, ${top}px, 0)`;
+  }
+  list?.addEventListener('scroll', syncArchiveScrollbar, { passive: true });
+  if (typeof ResizeObserver === 'function' && list) {
+    new ResizeObserver(syncArchiveScrollbar).observe(list);
+  }
+  if (scrollRail && scrollThumb && list) {
+    scrollThumb.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      const startY = event.clientY;
+      const startScroll = list.scrollTop;
+      const railH = Math.max(1, scrollRail.clientHeight - scrollThumb.offsetHeight);
+      const scrollSpan = Math.max(1, list.scrollHeight - list.clientHeight);
+      scrollRail.classList.add('is-dragging');
+      const onMove = moveEvent => {
+        const delta = moveEvent.clientY - startY;
+        list.scrollTop = startScroll + (delta / railH) * scrollSpan;
+      };
+      const onUp = () => {
+        scrollRail.classList.remove('is-dragging');
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    });
+    scrollRail.addEventListener('pointerdown', event => {
+      if (event.target === scrollThumb) return;
+      const rect = scrollRail.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (event.clientY - rect.top - scrollThumb.offsetHeight / 2) / Math.max(1, rect.height - scrollThumb.offsetHeight)));
+      list.scrollTop = ratio * Math.max(0, list.scrollHeight - list.clientHeight);
+    });
+  }
+  const formatPrDate = iso => {
+    if (!iso) return '';
+    const d = new Date(iso + 'T12:00:00Z');
+    return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  };
+  function popFilterStar() {
+    if (!starSegIcon || reducedMotion.matches) return;
+    starSegIcon.classList.remove('is-popping');
+    void starSegIcon.offsetWidth;
+    starSegIcon.classList.add('is-popping');
+  }
+  function buildPageNumbers(current, total) {
+    if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+    const out = [1];
+    if (current > 3) out.push('…');
+    for (let p = Math.max(2, current - 1); p <= Math.min(total - 1, current + 1); p++) out.push(p);
+    if (current < total - 2) out.push('…');
+    out.push(total);
+    return out;
+  }
+  function renderArchivePage() {
+    const total = archiveFiltered.length;
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    archivePage = Math.max(1, Math.min(archivePage, totalPages));
+    const start = (archivePage - 1) * PAGE_SIZE;
+    const pageSlice = archiveFiltered.slice(start, start + PAGE_SIZE);
+    const rows = pageSlice.map(([repo, number, title, merged]) => {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = 'https://github.com/' + repo + '/pull/' + number;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      const meta = document.createElement('div');
+      meta.className = 'archive-row-meta';
+      const left = document.createElement('span');
+      left.className = 'archive-row-left';
+      const repoSpan = document.createElement('span');
+      repoSpan.className = 'archive-repo-name';
+      repoSpan.textContent = repo;
+      const numSpan = document.createElement('span');
+      numSpan.className = 'archive-pr-num';
+      numSpan.textContent = '#' + number;
+      left.append(repoSpan, numSpan);
+      const right = document.createElement('span');
+      right.className = 'archive-row-right';
+      const rawStars = repoStars[repo];
+      const starText = formatStars(rawStars);
+      if (starText) {
+        const starBadge = document.createElement('span');
+        starBadge.className = 'archive-stars';
+        starBadge.title = rawStars.toLocaleString('en-US') + ' GitHub stars';
+        starBadge.innerHTML = ghStarMarkup + '<span class="archive-star-num">' + starText + '</span>';
+        right.append(starBadge);
+      }
+      if (merged) {
+        if (starText) {
+          const dot = document.createElement('span');
+          dot.className = 'archive-meta-dot';
+          dot.setAttribute('aria-hidden', 'true');
+          dot.textContent = '·';
+          right.append(dot);
+        }
+        const dateSpan = document.createElement('span');
+        dateSpan.className = 'archive-pr-date';
+        dateSpan.textContent = formatPrDate(merged);
+        right.append(dateSpan);
+      }
+      const arrow = document.createElement('span');
+      arrow.className = 'archive-row-arrow';
+      arrow.setAttribute('aria-hidden', 'true');
+      arrow.textContent = '↗';
+      right.append(arrow);
+      meta.append(left, right);
+      const name = document.createElement('strong');
+      name.textContent = title;
+      link.append(meta, name);
+      item.append(link);
+      return item;
+    });
+    if (!reducedMotion.matches) {
+      rows.slice(0, 10).forEach((item, idx) => {
+        item.style.animation = `archive-row-in 210ms var(--ease) ${idx * 16}ms backwards`;
+      });
+    }
+    list.replaceChildren(...rows);
+    list.scrollTop = 0;
+    if (archivePager) {
+      archivePager.hidden = totalPages <= 1;
+      if (totalPages > 1) {
+        archivePagerInfo.textContent = (start + 1) + '–' + (start + rows.length) + ' of ' + total;
+        archivePrev.disabled = archivePage <= 1;
+        archiveNext.disabled = archivePage >= totalPages;
+        const pageButtons = buildPageNumbers(archivePage, totalPages).map(entry => {
+          if (entry === '…') {
+            const dots = document.createElement('span');
+            dots.className = 'archive-page-ellipsis';
+            dots.textContent = '…';
+            return dots;
+          }
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'archive-page-btn';
+          btn.textContent = String(entry);
+          if (entry === archivePage) {
+            btn.setAttribute('aria-current', 'page');
+          } else {
+            btn.addEventListener('click', () => {
+              archivePage = entry;
+              renderArchivePage();
+            });
+          }
+          return btn;
+        });
+        archivePageNums.replaceChildren(...pageButtons);
+      }
+    }
+    root.querySelector('.archive-empty').hidden = total !== 0;
+    requestAnimationFrame(syncArchiveScrollbar);
+  }
+  function renderArchive(resetPage = true) {
+    const query = filter.value.toLowerCase().trim();
+    const isNarrowed = Boolean(query) || archiveMinStars > 0;
+    const hasCustom = isNarrowed || archiveSort !== 'newest';
+    if (archiveClear) archiveClear.hidden = !filter.value;
+    if (archiveReset) archiveReset.hidden = !hasCustom;
+    archiveFiltered = requests.filter(([repo, number, title]) => {
+      if ((repoStars[repo] || 0) < archiveMinStars) return false;
+      if (!query) return true;
+      return (repo + ' #' + number + ' ' + title).toLowerCase().includes(query);
+    }).slice().sort((a, b) => {
+      if (archiveSort === 'stars') {
+        const diff = (repoStars[b[0]] || 0) - (repoStars[a[0]] || 0);
+        if (diff !== 0) return diff;
+      }
+      return (b[3] || '').localeCompare(a[3] || '') || (b[1] - a[1]);
+    });
+    if (archiveShowing) {
+      archiveShowing.hidden = !isNarrowed;
+      archiveShowing.textContent = isNarrowed
+        ? archiveFiltered.length + (archiveFiltered.length === 1 ? ' match' : ' matches')
+        : '';
+    }
+    if (resetPage) archivePage = 1;
+    renderArchivePage();
+  }
+  archivePrev?.addEventListener('click', () => {
+    if (archivePage > 1) {
+      archivePage -= 1;
+      renderArchivePage();
+    }
+  });
+  archiveNext?.addEventListener('click', () => {
+    const totalPages = Math.max(1, Math.ceil(archiveFiltered.length / PAGE_SIZE));
+    if (archivePage < totalPages) {
+      archivePage += 1;
+      renderArchivePage();
+    }
+  });
+  root.querySelectorAll('[data-archive-sort]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      archiveSort = btn.dataset.archiveSort;
+      root.querySelectorAll('[data-archive-sort]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+      if (archiveSort === 'stars') popFilterStar();
+      renderArchive();
+    });
+  });
+  root.querySelectorAll('[data-min-stars]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      archiveMinStars = Number(btn.dataset.minStars || 0);
+      root.querySelectorAll('[data-min-stars]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+      popFilterStar();
+      renderArchive();
+    });
+  });
+  archiveClear?.addEventListener('click', () => {
+    filter.value = '';
+    filter.focus();
+    renderArchive();
+  });
+  archiveReset?.addEventListener('click', () => {
+    filter.value = '';
+    archiveSort = 'newest';
+    archiveMinStars = 0;
+    root.querySelectorAll('[data-archive-sort]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.archiveSort === 'newest')));
+    root.querySelectorAll('[data-min-stars]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.minStars === '0')));
+    renderArchive();
+  });
+  filter.addEventListener('input', renderArchive);
+  filter.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    if (filter.value) {
+      event.preventDefault();
+      filter.value = '';
+      renderArchive();
+      return;
+    }
+    event.preventDefault();
+    filter.closest('dialog').close();
+  });
+  renderArchive();
+
+  root.querySelectorAll('[data-demo]').forEach(button => {
+    button.addEventListener('click', () => {
+      const dialog = document.getElementById(button.dataset.demo);
+      dialog.showModal();
+      if (dialog === pullsDialog) requestAnimationFrame(syncArchiveScrollbar);
+    });
+  });
+  root.querySelectorAll('dialog .dismiss').forEach(button => {
+    button.addEventListener('click', () => button.closest('dialog').close());
+  });
+
+  // --- 3. Sidebar Celestial Theme Toggle (Zero-Lag Eclipse Wipe + Orbiting Sun/Moon) ---
+  const themeToggle = root.querySelector('.theme-toggle');
+  const skyStage = themeToggle.querySelector('.theme-sky-stage');
+  const skyHorizon = themeToggle.querySelector('.sky-horizon');
+  const skyRipple = themeToggle.querySelector('.sky-ripple');
+  const skyDay = themeToggle.querySelector('.sky-day');
+  const skyNight = themeToggle.querySelector('.sky-night');
+  const skyRays = skyDay?.querySelector('.sky-rays');
+  const skyStars = skyNight?.querySelector('.sky-stars');
+  const themeLabel = themeToggle.querySelector('.theme-label');
+  let activeWipeRaf = 0;
+  let activeEinkNodes = [];
+  let activeEinkAnims = [];
+
+  function cleanupEinkRefresh() {
+    cancelAnimationFrame(activeWipeRaf);
+    activeWipeRaf = 0;
+    activeEinkAnims.forEach(a => a.cancel());
+    activeEinkAnims = [];
+    activeEinkNodes.forEach(el => el.remove());
+    activeEinkNodes = [];
+    themeLabel.textContent = root.dataset.theme === 'dark' ? 'Dark mode' : 'Light mode';
+  }
+
+  function syncTheme(dark) {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    root.dataset.theme = dark ? 'dark' : 'light';
+    themeLabel.textContent = dark ? 'Dark mode' : 'Light mode';
+    themeToggle.setAttribute('aria-pressed', String(dark));
+    themeToggle.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+    root.dispatchEvent(new Event('portfolio:themechange'));
+  }
+
+  function captureOldThemeLayer(dark) {
+    const scrollY = window.scrollY;
+    const origToggleRect = themeToggle.getBoundingClientRect();
+    const oldClone = root.cloneNode(true);
+    const cloneToggle = oldClone.querySelector('.theme-toggle');
+    if (cloneToggle) {
+      cloneToggle.style.pointerEvents = 'none';
+      cloneToggle.setAttribute('tabindex', '-1');
+      cloneToggle.setAttribute('aria-hidden', 'true');
+    }
+    oldClone.querySelectorAll('dialog, script').forEach(el => el.remove());
+    oldClone.querySelectorAll('iframe').forEach(el => {
+      const sheet = document.createElement('img');
+      sheet.src = '/resume-preview.png';
+      sheet.alt = '';
+      sheet.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain;background:#ffffff;';
+      el.replaceWith(sheet);
+    });
+    oldClone.querySelectorAll('[id]:not(#readme-intro)').forEach(el => el.removeAttribute('id'));
+    oldClone.querySelectorAll('[data-arriving]').forEach(el => {
+      el.removeAttribute('data-arriving');
+      el.style.opacity = '';
+      el.style.clipPath = '';
+    });
+
+    const origCanvases = root.querySelectorAll('canvas');
+    const cloneCanvases = oldClone.querySelectorAll('canvas');
+    origCanvases.forEach((src, i) => {
+      const dst = cloneCanvases[i];
+      if (!dst || !src.width || !src.height) return;
+      dst.width = src.width;
+      dst.height = src.height;
+      const ctx = dst.getContext('2d');
+      if (ctx) ctx.drawImage(src, 0, 0);
+    });
+
+    const origImgs = Array.from(root.querySelectorAll('img')).filter(el => !el.closest('.theme-toggle, dialog'));
+    const cloneImgs = Array.from(oldClone.querySelectorAll('img')).filter(el => !el.closest('.theme-toggle, dialog'));
+    origImgs.forEach((src, i) => {
+      const dst = cloneImgs[i];
+      const srcUrl = src.currentSrc || src.src || '';
+      if (!dst || srcUrl.startsWith('data:') || !src.complete || !src.naturalWidth || !src.naturalHeight) return;
+      const cs = getComputedStyle(src);
+      const bmp = document.createElement('canvas');
+      bmp.width = src.naturalWidth;
+      bmp.height = src.naturalHeight;
+      bmp.className = dst.className;
+      bmp.style.width = cs.width;
+      bmp.style.height = cs.height;
+      bmp.style.objectFit = cs.objectFit;
+      bmp.style.display = cs.display === 'inline' ? 'block' : cs.display;
+      bmp.style.filter = cs.filter;
+      const ctx = bmp.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(src, 0, 0);
+        dst.replaceWith(bmp);
+      }
+    });
+
+    const oldLayer = document.createElement('div');
+    oldLayer.className = 'eink-old-layer';
+    oldLayer.setAttribute('aria-hidden', 'true');
+    oldLayer.style.background = dark ? '#ffffff' : '#111110';
+    oldLayer.append(oldClone);
+    document.body.append(oldLayer);
+    oldLayer.scrollTop = scrollY;
+    if (cloneToggle) {
+      const cloneRect = cloneToggle.getBoundingClientRect();
+      const dx = origToggleRect.left - cloneRect.left;
+      const dy = origToggleRect.top - cloneRect.top;
+      if (Math.abs(dx) > 0.25 || Math.abs(dy) > 0.25) {
+        cloneToggle.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0)`;
+      }
+    }
+    return oldLayer;
+  }
+
+  function revealTheme(dark) {
+    cleanupEinkRefresh();
+    [skyStage, skyDay, skyNight, skyRays, skyStars, skyHorizon, skyRipple].forEach(el => {
+      el?.getAnimations().forEach(a => a.cancel());
+    });
+
+    const shouldAnimate = !reducedMotion.matches;
+    const oldLayer = shouldAnimate ? captureOldThemeLayer(dark) : null;
+
+    syncTheme(dark);
+
+    if (!shouldAnimate || !oldLayer) return;
+
+    const vw = window.innerWidth;
+    const endPx = vw + 6;
+    const toggleRect = themeToggle.getBoundingClientRect();
+    const STEPS = 20;
+    const SWEEP_MS = 740;
+    const hitDelay = Math.round(Math.max(0, Math.min(0.86, toggleRect.left / endPx)) * SWEEP_MS * 0.85);
+
+    // 1. Outgoing sun/moon arcs inside the old snapshot toggle; incoming icon settles right as the sweep uncovers the live toggle
+    const cloneToggle = oldLayer.querySelector('.theme-toggle');
+    const oldOutgoing = cloneToggle?.querySelector(dark ? '.sky-day' : '.sky-night');
+    const incoming = dark ? skyNight : skyDay;
+    if (oldOutgoing) {
+      activeEinkAnims.push(oldOutgoing.animate([
+        { offset: 0,    opacity: 1, transform: 'rotate(0deg)' },
+        { offset: .22,  opacity: 1, transform: 'rotate(-14deg) translate(0px, 2px) scale(1.03, .97)' },
+        { offset: .52,  opacity: 1, transform: 'rotate(-44deg) translate(-1px, 5px)' },
+        { offset: .80,  opacity: .55, transform: 'rotate(-86deg) translate(-1px, 4px)' },
+        { offset: 1,    opacity: 0, transform: 'rotate(-118deg)' }
+      ].map(f => ({ ...f, easing: 'steps(1, end)' })), { duration: Math.max(280, hitDelay), fill: 'forwards' }));
+    }
+    if (incoming) {
+      incoming.animate([
+        { offset: 0,    opacity: 0, transform: 'rotate(118deg)' },
+        { offset: .18,  opacity: 1, transform: 'rotate(82deg) translate(1px, 4px)' },
+        { offset: .42,  opacity: 1, transform: 'rotate(44deg) translate(-1px, 4px)' },
+        { offset: .68,  opacity: 1, transform: 'rotate(12deg) translate(-1px, 1px)' },
+        { offset: .86,  opacity: 1, transform: 'rotate(-3deg) translate(0px, -1px) scale(.98, 1.02)' },
+        { offset: 1,    opacity: 1, transform: 'rotate(0deg)' }
+      ].map(f => ({ ...f, easing: 'steps(1, end)' })), { duration: 420, delay: Math.max(120, hitDelay - 40), fill: 'backwards' });
+    }
+    const riseDelay = Math.max(180, hitDelay + 120);
+    if (dark && skyStars) {
+      skyStars.animate([
+        { offset: 0,   opacity: 0, transform: 'scale(.45) rotate(-12deg)' },
+        { offset: .48, opacity: 1, transform: 'scale(1.18) rotate(8deg)' },
+        { offset: .78, opacity: 1, transform: 'scale(.92) rotate(-3deg)' },
+        { offset: 1,   opacity: 1, transform: 'scale(1) rotate(0deg)' }
+      ].map(f => ({ ...f, easing: 'steps(1, end)' })), { duration: 280, delay: riseDelay, fill: 'backwards' });
+    } else if (!dark && skyRays) {
+      skyRays.animate([
+        { offset: 0,   opacity: .35, transform: 'scale(.72)' },
+        { offset: .50, opacity: 1, transform: 'scale(1.08)' },
+        { offset: .82, opacity: 1, transform: 'scale(.96)' },
+        { offset: 1,   opacity: 1, transform: 'scale(1)' }
+      ].map(f => ({ ...f, easing: 'steps(1, end)' })), { duration: 280, delay: riseDelay, fill: 'backwards' });
+    }
+    if (skyHorizon) {
+      const hFrames = dark ? [
+        { offset: 0,   stroke: '#9b6835', opacity: 1,   d: 'path("M11 47q10-4 21-3t24 0")' },
+        { offset: .42, stroke: '#c4b5fd', opacity: .8,  d: 'path("M11 48q10-3 21-3t24 1")' },
+        { offset: .76, stroke: 'currentColor', opacity: .4, d: 'path("M11 47q10-4 21-3t24 0")' }
+      ] : [
+        { offset: 0,   stroke: '#c9cde6', opacity: .35, d: 'path("M11 47q10-4 21-3t24 0")' },
+        { offset: .46, stroke: '#93c5fd', opacity: .75, d: 'path("M11 48q10-3 21-3t24 1")' },
+        { offset: .86, stroke: 'currentColor', opacity: 1, d: 'path("M11 47q10-4 21-3t24 0")' }
+      ];
+      skyHorizon.animate(hFrames.map(f => ({ ...f, easing: 'steps(1, end)' })), { duration: 360, delay: Math.max(80, hitDelay - 20), fill: 'none' });
+    }
+
+    // 2. Clean #16 E-Ink discrete display refresh (20-step monochrome bar sweeping past the right edge)
+    const scanHead = document.createElement('div');
+    scanHead.className = 'eink-scan-head';
+    scanHead.setAttribute('aria-hidden', 'true');
+    scanHead.style.background = dark ? '#f3f3f2' : '#111110';
+    document.body.append(scanHead);
+    activeEinkNodes.push(oldLayer, scanHead);
+
+    const t0 = performance.now();
+    let lastStep = -1;
+
+    function tickEink(now) {
+      const raw = Math.min(1, (now - t0) / SWEEP_MS);
+      const step = raw >= 1 ? STEPS : Math.floor(raw * STEPS);
+
+      if (step !== lastStep) {
+        lastStep = step;
+        const px = (step / STEPS) * endPx;
+        const pct = Math.min(100, (px / vw) * 100);
+        if (pct >= 100) {
+          oldLayer.remove();
+        } else {
+          oldLayer.style.clipPath = `inset(0 0 0 ${pct.toFixed(3)}%)`;
+          if (oldLayer.scrollTop !== window.scrollY) oldLayer.scrollTop = window.scrollY;
+        }
+        scanHead.style.transform = `translate3d(${px.toFixed(1)}px, 0, 0)`;
+      }
+
+      if (step < STEPS) {
+        activeWipeRaf = requestAnimationFrame(tickEink);
+      } else {
+        cleanupEinkRefresh();
+      }
+    }
+    activeWipeRaf = requestAnimationFrame(tickEink);
+  }
+
+  themeToggle.addEventListener('click', event => {
+    if (event.detail > 0) themeToggle.blur();
+    const dark = root.dataset.theme !== 'dark';
+    try { localStorage.setItem('portfolio-preview-theme', dark ? 'dark' : 'light'); } catch {}
+    revealTheme(dark);
+  });
+  syncTheme(document.documentElement.dataset.theme === 'dark');
+
+  // --- 4. Stepped Exposure Choreography (compileExposureSheet from app.js) ---
+  const P = (t, x = 0, y = 0, r = 0, a = 1, sx = 1, sy = sx) => ({ t, x, y, r, a, sx, sy });
+  const finalPose = () => P(1);
+  function compileExposureSheet(anchors, duration, seed, grain = 52) {
+    const frames = [];
+    const exposures = [1, 1.22, .73, 1.58, .91, .67, 1.31, 1.04];
+    for (let i = 0; i < anchors.length - 1; i++) {
+      const a = anchors[i], b = anchors[i + 1], span = (b.t - a.t) * duration;
+      const same = ['x', 'y', 'r', 'a', 'sx', 'sy'].every(k => Math.abs(a[k] - b[k]) < .00001);
+      const count = same ? 1 : Math.max(1, Math.round(span / grain));
+      const weights = Array.from({ length: count }, (_, j) => exposures[(seed + i + j) % exposures.length]);
+      const total = weights.reduce((s, n) => s + n, 0);
+      let exposureTime = 0;
+      for (let j = 0; j < count; j++) {
+        const q = j / count, f = { t: a.t * duration + span * (exposureTime / total) };
+        for (const k of ['x', 'y', 'r', 'a', 'sx', 'sy']) f[k] = a[k] + (b[k] - a[k]) * q;
+        f.x = Math.round(f.x); f.y = Math.round(f.y); f.r = Math.round(f.r * 4) / 4;
+        frames.push(f);
+        exposureTime += weights[j];
+      }
+    }
+    frames.push({ ...anchors[anchors.length - 1], t: duration });
+    return frames;
+  }
+
+  function animateExposure(el, anchors, duration, delay, seed, grain = 45, origin = '50% 70%') {
+    const frames = compileExposureSheet(anchors, duration, seed, grain).map(p => ({
+      offset: p.t / duration,
+      opacity: p.a,
+      transformOrigin: origin,
+      easing: 'steps(1, end)',
+      transform: `translate3d(${p.x}px,${p.y}px,0) rotate(${p.r}deg) scale(${p.sx},${p.sy})`
+    }));
+    return el.animate(frames, { id: 'folio-arrival', duration, delay, fill: 'backwards' });
+  }
+  root._folioFX = { P, finalPose, compileExposureSheet, animateExposure };
+
+  let arrivalObserver;
+  function clearArrivals() {
+    arrivalObserver?.disconnect();
+    root.querySelectorAll('[data-arriving]').forEach(el => el.removeAttribute('data-arriving'));
+    root.getAnimations({ subtree: true }).filter(a => a.id === 'folio-arrival').forEach(a => a.cancel());
+  }
+
+  function stageConnectArrival() {
+    if (reducedMotion.matches) return;
+    root.querySelectorAll('.nav-connect-card').forEach((card, i) => {
+      const tilt = i % 2 ? 7 : -7;
+      const frames = compileExposureSheet([
+        P(0, 0, 14, tilt, 0, .64), P(.18, 0, 14, tilt, .25, .68),
+        P(.50, 0, -3, -tilt * .28, 1, 1.13), P(.78, 0, 1, tilt * .12, 1, .97), finalPose()
+      ], 580, 19 + i * 3, 42).map(p => ({
+        offset: p.t / 580,
+        opacity: p.a,
+        transformOrigin: '50% 55%',
+        easing: 'steps(1, end)',
+        transform: `translate3d(${p.x}px,${p.y}px,0) rotate(${p.r}deg) scale(${p.sx},${p.sy})`
+      }));
+      card.animate(frames, { id: 'folio-chrome-arrival', duration: 580, delay: 95 + i * 75, fill: 'backwards' });
+    });
+  }
+
+  function stageChromeArrival() {
+    if (reducedMotion.matches) return;
+    root.querySelectorAll('nav > a').forEach((link, i) => {
+      link.animate([
+        { offset: 0, opacity: 0, clipPath: 'inset(0 100% 0 0)' },
+        { offset: .2, opacity: .55, clipPath: 'inset(0 52% 0 0)' },
+        { offset: .42, opacity: .9, clipPath: 'inset(0 14% 0 0)' },
+        { offset: .65, opacity: 1, clipPath: 'inset(0)' },
+        { offset: 1, opacity: 1, clipPath: 'inset(0)' }
+      ].map(f => ({ ...f, easing: 'steps(1, end)' })), { id: 'folio-chrome-arrival', duration: 360, delay: 40 + i * 65, fill: 'backwards' });
+    });
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', stageConnectArrival, { once: true });
+    } else {
+      stageConnectArrival();
+    }
+  }
+
+  function stageSectionArrival(section) {
+    clearArrivals();
+    if (!section || reducedMotion.matches) return;
+
+    const h1 = section.querySelector('h1');
+    if (h1) {
+      animateExposure(h1, [
+        P(0, -6, 13, -.65, 0), P(.16, -6, 13, -.65, .18),
+        P(.38, -1, 4, .28, .9), P(.52, -1, 4, .28, 1),
+        P(.72, 1, -1, -.14, 1), P(.86, 1, -1, -.14, 1), finalPose()
+      ], 610, 40, 7, 40);
+    }
+
+    const targets = section.querySelectorAll('.readme-summary, .readme-links > a, .readme-internships, .internship-rows details, .source-highlights h2, .contrib-card, .university-semesters > section h2, .uni-card, .resume-subtitle, .resume-actions, .resume-viewer-frame');
+    arrivalObserver = new IntersectionObserver(entries => {
+      entries.filter(e => e.isIntersecting).forEach((entry, order) => {
+        const el = entry.target;
+        arrivalObserver.unobserve(el);
+        el.removeAttribute('data-arriving');
+        const dir = order % 2 ? -1 : 1;
+        animateExposure(el, [
+          P(0, -10 * dir * .25, 9 * .25, -1.1 * dir * .25, .45),
+          P(.22, -5 * dir * .25, 4 * .25, -.4 * dir * .25, .86),
+          P(.48, 1 * dir * .25, -1 * .25, .2 * dir * .25, 1),
+          P(.78, -.6 * dir * .25, .3 * .25, -.1 * dir * .25, 1),
+          finalPose()
+        ], 290, Math.min(order, 4) * 28, order + 3, 42);
+      });
+    }, { threshold: 0.04, rootMargin: '40px 0px' });
+
+    let visibleOrder = 0;
+    targets.forEach((el, idx) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < innerHeight + 20 && rect.bottom > -20) {
+        const sign = idx % 2 === 0 ? -1 : 1;
+        const delay = 110 + Math.min(visibleOrder, 8) * 52;
+        visibleOrder++;
+        animateExposure(el, [
+          P(0, sign * 7, 10, sign * .9, 0),
+          P(.18, sign * 7, 10, sign * .9, .28),
+          P(.42, -sign * 1.5, 2, -sign * .35, .95),
+          P(.66, sign * .8, -.8, sign * .15, 1),
+          finalPose()
+        ], 510, delay, idx + 4, 44, '30% 70%');
+      } else {
+        el.setAttribute('data-arriving', '');
+        arrivalObserver.observe(el);
+      }
+    });
+
+    const booksSketch = section.querySelector('.uni-header-sketch');
+    if (booksSketch) {
+      const shadow = booksSketch.querySelector('.books-shadow');
+      const bottom = booksSketch.querySelector('.books-bottom');
+      const mid = booksSketch.querySelector('.books-mid');
+      const top = booksSketch.querySelector('.books-top');
+      const bookmark = booksSketch.querySelector('.books-bookmark');
+
+      if (shadow) {
+        shadow.animate([
+          { offset: 0,   opacity: 0,   clipPath: 'inset(0 100% 0 0)', transform: 'scaleX(.35)' },
+          { offset: .36, opacity: .45, clipPath: 'inset(0 45% 0 0)',  transform: 'scaleX(.72)' },
+          { offset: .72, opacity: .45, clipPath: 'inset(0 12% 0 0)',  transform: 'scaleX(.96)' },
+          { offset: 1,   opacity: .45, clipPath: 'inset(0)',          transform: 'none' }
+        ].map(f => ({ ...f, easing: 'steps(1, end)' })), { id: 'folio-arrival', duration: 290, delay: 15, fill: 'backwards' });
+      }
+      if (bottom) {
+        animateExposure(bottom, [
+          P(0, -2, -16, -5, 0, .92, 1.08),
+          P(.26, 0, -8, -2, .9, .96, 1.04),
+          P(.56, 0, 2, 1.2, 1, 1.04, .93),
+          P(.80, 0, -1, -.4, 1, .99, 1.01),
+          finalPose()
+        ], 380, 55, 11, 44, '50% 65%');
+      }
+      if (mid) {
+        animateExposure(mid, [
+          P(0, 3, -20, 6, 0, .92, 1.08),
+          P(.26, 1, -10, 2.8, .92, .96, 1.04),
+          P(.56, -1, 2, -1.4, 1, 1.04, .93),
+          P(.80, .5, -1, .5, 1, .99, 1.01),
+          finalPose()
+        ], 410, 175, 17, 44, '50% 65%');
+      }
+      if (top) {
+        animateExposure(top, [
+          P(0, -3, -24, -7.5, 0, .9, 1.1),
+          P(.25, -1, -11, -3.4, .94, .95, 1.05),
+          P(.55, 1, 2.5, 1.6, 1, 1.05, .92),
+          P(.78, -.5, -1.5, -.8, 1, .98, 1.02),
+          finalPose()
+        ], 450, 295, 23, 44, '50% 65%');
+      }
+      if (bookmark) {
+        animateExposure(bookmark, [
+          P(0, 0, -3, -18, 0, 1, .45),
+          P(.38, 0, 1, 9, 1, .95, 1.18),
+          P(.72, 0, 0, -4, 1, 1, .96),
+          finalPose()
+        ], 320, 540, 29, 44, '50% 0%');
+      }
+    }
+  }
+
+  // Internship <details> stepped reveal for bullet points
+  root.querySelectorAll('.internship-rows details').forEach(details => {
+    details.addEventListener('toggle', () => {
+      if (!details.open || reducedMotion.matches) return;
+      details.querySelectorAll('li').forEach((li, i) => {
+        animateExposure(li, [
+          P(0, -4, 6, -.3, 0), P(.32, 1, 1, .12, .9), P(.68, 0, -1, 0, 1), finalPose()
+        ], 260, i * 48, i + 1, 44);
+      });
+    });
+  });
+
+  // Expandable University Project cards (title/links open GitHub; clicking card body expands drawer)
+  root.querySelectorAll('.uni-card[data-project]').forEach(card => {
+    const toggleBtn = card.querySelector('.uni-expand-btn');
+    const toggleText = toggleBtn?.querySelector('.uni-expand-text');
+    const panel = card.querySelector('.uni-details');
+    if (!toggleBtn || !panel) return;
+    function setExpanded(next, event) {
+      card.dataset.justClicked = '1';
+      if (event?.detail > 0 && document.activeElement && card.contains(document.activeElement)) {
+        document.activeElement.blur();
+      }
+      card.classList.toggle('is-open', next);
+      panel.hidden = !next;
+      toggleBtn.setAttribute('aria-expanded', String(next));
+      if (toggleText) {
+        toggleText.textContent = next ? (toggleBtn.dataset.openLabel || 'Hide') : (toggleBtn.dataset.closedLabel || 'Details');
+      }
+      if (next && !reducedMotion.matches) {
+        const items = panel.querySelectorAll('.uni-deep, .uni-stack, .uni-shots-head, .uni-shot-card');
+        items.forEach((el, i) => {
+          animateExposure(el, [
+            P(0, -4, 7, -.35, 0), P(.32, 1, 1, .15, .92), P(.68, 0, -1, 0, 1), finalPose()
+          ], 260, i * 42, i + 5, 42);
+        });
+      }
+    }
+    card.addEventListener('pointerleave', () => {
+      delete card.dataset.justClicked;
+    });
+    toggleBtn.addEventListener('click', event => {
+      event.stopPropagation();
+      setExpanded(panel.hidden, event);
+    });
+    card.addEventListener('click', event => {
+      if (event.target.closest('a, button, .uni-shot-card')) return;
+      if (window.getSelection?.().toString()) return;
+      setExpanded(panel.hidden, event);
+    });
+  });
+
+  // Click-to-maximize lightbox for university project screenshots
+  const shotLightbox = document.getElementById('shot-lightbox');
+  const shotLightboxImg = document.getElementById('shot-lightbox-img');
+  const shotLightboxCaption = document.getElementById('shot-lightbox-caption');
+  const shotLightboxClose = shotLightbox?.querySelector('.dismiss');
+  let lastZoomTrigger = null;
+
+  function openShotLightbox(btn) {
+    const img = btn.querySelector('img');
+    if (!shotLightbox || !shotLightboxImg || !img) return;
+    lastZoomTrigger = btn;
+    shotLightboxImg.src = img.currentSrc || img.src;
+    shotLightboxImg.alt = img.alt || '';
+    const cap = btn.closest('.uni-shot-card')?.querySelector('figcaption')?.textContent?.trim() || '';
+    if (shotLightboxCaption) shotLightboxCaption.textContent = cap;
+    shotLightbox.showModal();
+  }
+
+  function closeShotLightbox() {
+    if (!shotLightbox?.open) return;
+    shotLightbox.close();
+    if (lastZoomTrigger?.isConnected) lastZoomTrigger.focus({ preventScroll: true });
+  }
+
+  root.addEventListener('click', event => {
+    const zoomBtn = event.target.closest('.shot-zoom-btn');
+    if (!zoomBtn) return;
+    event.stopPropagation();
+    openShotLightbox(zoomBtn);
+  });
+  shotLightboxClose?.addEventListener('click', closeShotLightbox);
+  shotLightbox?.addEventListener('click', event => {
+    if (event.target === shotLightbox || event.target.classList.contains('lightbox-stage')) closeShotLightbox();
+  });
+  shotLightbox?.addEventListener('cancel', event => {
+    event.preventDefault();
+    closeShotLightbox();
+  });
+
+  // --- 5. SPA Navigation with History + Direct Route Support ---
+  const pages = {
+    '/': 'intro',
+    '/open-source': 'source',
+    '/university-projects': 'university',
+    '/resume': 'resume'
+  };
+  const resumeFrame = document.getElementById('resume-pdf-frame');
+  const resumePrintBtn = document.getElementById('resume-print-btn');
+  function syncResumeMode() {
+    if (!resumeFrame || !navigator.pdfViewerEnabled) return;
+    if (!resumeFrame.getAttribute('src') && resumeFrame.dataset.src) {
+      resumeFrame.src = resumeFrame.dataset.src;
+    }
+  }
+  resumePrintBtn?.addEventListener('click', () => {
+    if (navigator.pdfViewerEnabled && resumeFrame) {
+      try {
+        resumeFrame.contentWindow?.focus();
+        resumeFrame.contentWindow?.print();
+        return;
+      } catch {}
+    }
+    window.print();
+  });
+  const file = location.protocol === 'file:';
+  for (const link of root.querySelectorAll('a[href^="/"]')) {
+    if (file) {
+      link.dataset.routePath = link.getAttribute('href');
+      link.href = '?page=' + encodeURIComponent(link.dataset.routePath);
+    }
+  }
+
+  function resolvePath() {
+    const raw = file ? (new URLSearchParams(location.search).get('page') || '/') : (location.pathname.replace(/\/$/, '') || '/');
+    return pages[raw] ? raw : '/';
+  }
+
+  let currentPage = '';
+  function showPage(nextPath, push = false, animateChrome = false) {
+    const page = pages[nextPath] ? nextPath : '/';
+    if (push) {
+      const targetUrl = file ? ('?page=' + encodeURIComponent(page)) : page;
+      if (resolvePath() !== page) history.pushState({ page }, '', targetUrl);
+    }
+    const activeId = 'readme-' + pages[page];
+    for (const section of root.querySelector('main').children) {
+      section.hidden = section.id !== activeId;
+    }
+    if (page === '/resume') {
+      syncResumeMode();
+    }
+    for (const link of root.querySelectorAll('nav a[href], .intro-mobile-head a[href]')) {
+      const linkPath = file ? (link.dataset.routePath || '/') : link.pathname;
+      const active = linkPath === page;
+      link.classList.toggle('current', active);
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+    const heading = root.querySelector('#' + activeId + ' h1');
+    document.title = page === '/' ? heading.textContent : heading.textContent + ' · Adam Magued';
+    currentPage = page;
+    const runArrival = () => {
+      stageSectionArrival(root.querySelector('#' + activeId));
+      if (animateChrome) stageChromeArrival();
+    };
+    if (window.__onPortfolioIntroDone && animateChrome) {
+      window.__onPortfolioIntroDone(runArrival);
+    } else {
+      runArrival();
+    }
+    root.dispatchEvent(new CustomEvent('portfolio:pagechange', { detail: { page } }));
+  }
+
+  root.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || link.target === '_blank' || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const raw = file ? link.dataset.routePath : link.pathname.replace(/\/$/, '') || '/';
+    if (!raw || !pages[raw]) return;
+    event.preventDefault();
+    showPage(raw, true, false);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
+
+  window.addEventListener('popstate', () => showPage(resolvePath(), false, false));
+
+  for (const count of root.querySelectorAll('[data-pr-count]')) count.textContent = requests.length;
+  showPage(resolvePath(), false, true);
+})();
+</script>
+
+<script>
+(() => {
+  const root = document.getElementById('portfolio-readme');
+  const art = root.querySelector('.merge-art');
+  const caption = art.querySelector('.merge-caption');
+  const hint = art.querySelector('.merge-hint');
+  const sculpture = art.querySelector('.merge-sculpture');
+  const stage = art.querySelector('.merge-stage');
+  const canvas = sculpture.querySelector('canvas');
+  const context = canvas.getContext('2d');
+  if (!context) return;
+
+  const requests = JSON.parse(document.getElementById('color-pr-data').textContent);
+  const peek = art.querySelector('.merge-peek');
+  const peekMeta = peek.querySelector('small');
+  const peekTitle = peek.querySelector('strong');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const fx = root._folioFX;
+
+  const glyphs = {
+    1: ['...XX....','..XXX....','.XXXXX...','XX.XXX...','...XXX...','...XXX...','...XXX...','...XXX...','...XXX...','...XXX...','...XXX...','XXXXXXXX.','XXXXXXXX.'],
+    8: ['..XXXX...','XXXXXXXX.','XXX..XXX.','XX....XX.','XXX..XXX.','.XXXXXX..','..XXXXX..','XXXXXXXX.','XXX..XXX.','XX....XX.','XX....XX.','XXXXXXXX.','..XXXX...'],
+    9: ['..XXXX...','XXXXXXXX.','XXX..XXX.','XX....XX.','XX....XX.','XXX..XXX.','XXXXXXXX.','..XXXXXX.','......XX.','.....XXX.','....XXX..','.XXXXX...','XXXXX....'],
+    0: ['..XXXX...','.XXXXXX..','XXX..XXX.','XXX..XXX.','XXX..XXX.','XXX..XXX.','XXX..XXX.','XXX..XXX.','XXX..XXX.','XXX..XXX.','XXX..XXX.','.XXXXXX..','..XXXX...']
+  };
+
+  const columnPitch = 17.3;
+  const rowPitch = 17.1;
+  const digitStride = 9.25;
+
+  function layout(number) {
+    return [...String(number)].flatMap((digit, column) =>
+      glyphs[digit].flatMap((line, row) => Array.from(line, (mark, col) =>
+        mark === 'X' ? { x: (column * digitStride + col - 12.75) * columnPitch, y: (row - 6) * rowPitch } : null
+      ).filter(Boolean))
+    ).map((seat, index) => ({
+      ...seat, index, phase: index * 2.39996323, shade: 20 + Math.sin(index * 2.39996323) * 7, lift: 0,
+    }));
+  }
+
+  const count = requests.length;
+  const tiles = count === 189 || count === 190 ? layout(count) : rasterize(count);
+  function rasterize(number) {
+    const mask = document.createElement('canvas');
+    mask.width = 600;
+    mask.height = 260;
+    const ink = mask.getContext('2d', { willReadFrequently: true });
+    ink.font = '900 260px Arial, sans-serif';
+    ink.textAlign = 'center';
+    ink.textBaseline = 'middle';
+    ink.fillText(number, 300, 141, 560);
+    const pixels = ink.getImageData(0, 0, 600, 260).data;
+    const area = pixels.filter((value, index) => index % 4 === 3 && value > 128).length;
+    const pitch = Math.sqrt(area / number);
+    const seats = [];
+    for (let y = pitch / 2; y < 260; y += pitch) {
+      for (let x = pitch / 2; x < 600; x += pitch) {
+        let coverage = 0;
+        for (let dy of [-.35, 0, .35]) for (let dx of [-.35, 0, .35]) {
+          coverage += pixels[(Math.floor(y + dy * pitch) * 600 + Math.floor(x + dx * pitch)) * 4 + 3] || 0;
+        }
+        seats.push({ x: (x - 300) * .91, y: (y - 130) * .86, coverage });
+      }
+    }
+    return seats.sort((a, b) => b.coverage - a.coverage).slice(0, number).map((seat, index) => ({
+      ...seat, index, phase: index * 2.39996323, shade: 20 + Math.sin(index * 2.39996323) * 7, lift: 0,
+      half: Math.min(7.95, pitch * .39),
+    }));
+  }
+
+  let elapsed = 0;
+  let width = 0;
+  let height = 0;
+  let bleedX = 48;
+  let bleedY = 64;
+  let scale = 1;
+  let ratio = 1;
+  let frame = 0;
+  let lastPaint = 0;
+  let visible = false;
+  let active = -1;
+  let pinned = false;
+  let closeTimer = 0;
+
+  let ASSEMBLY_END = 1480;
+  let assemblyStart = 0;
+  let settleStart = 0;
+  let assemblyDone = true;
+  let assemblyKey = '';
+  let captionAnimations = [];
+
+  function clamp(v, lim) { return Math.max(-lim, Math.min(lim, v)); }
+
+  function initAssemblyFrames() {
+    if (!fx || !width || !height) return;
+    const key = `${Math.round(width)}x${Math.round(height)}`;
+    if (key === assemblyKey && tiles[0]?.frames) return;
+    assemblyKey = key;
+
+    const maxLX = (width * .5 + bleedX - 14) / Math.max(scale, .25);
+    const maxLY = (height * .49 + bleedY - 14) / Math.max(scale, .25);
+    const { P, finalPose, compileExposureSheet } = fx;
+
+    let maxFinish = 0;
+    for (const t of tiles) {
+      const bandX = t.x < -70 ? 0 : t.x < 70 ? 1 : 2;
+      const digitCenter = bandX === 0 ? -160 : bandX === 1 ? 0 : 165;
+      const row = Math.round((t.y + 105) / 17);
+      const localX = t.x - digitCenter;
+
+      const sign = localX === 0 ? (row % 2 === 0 ? -1 : 1) : (localX < 0 ? -1 : 1);
+      const dist = (width < 760 ? 185 : 270) + ((t.index * 53 + row * 19) % 115);
+      const sx = clamp(t.x + sign * dist, maxLX) - t.x;
+      const riseSign = (row <= 2 && t.index % 3 === 0) ? -1 : 1;
+      const sy = clamp(t.y + riseSign * (68 + ((t.index * 31 + Math.abs(Math.round(localX))) % 58)), maxLY) - t.y;
+      const overY = -riseSign * (13 + (t.index % 7));
+
+      const dur = 480 + ((t.index * 37) % 190);
+      const grain = 34 + (t.index % 3) * 5;
+      const anchors = [
+        P(0,     sx,        sy,       sign * (8 + (t.index % 4)), 0, .82),
+        P(.06,   sx,        sy,       sign * (8 + (t.index % 4)), 1, .92),
+        P(.16,   sx * .78,  sy,       sign * 4, 1, 1),
+        P(.23,   sx * .78,  sy,       sign * 4, 1, 1),
+        P(.32,   sx * .78,  sy * .46,-sign * 6, 1, 1),
+        P(.39,   sx * .78,  sy * .46,-sign * 6, 1, 1),
+        P(.50,   sx * .26,  sy * .46, sign * 7, 1, 1),
+        P(.56,   sx * .26,  sy * .46, sign * 7, 1, 1),
+        P(.65,   sx * .26,  overY,   -sign * 5, 1, 1),
+        P(.72,   sx * .26,  overY,   -sign * 5, 1, 1),
+        P(.81,  -sign * 10, overY,    sign * 3, 1, 1),
+        P(.88,  -sign * 10, riseSign * 4, -sign * 2, 1, 1),
+        P(.93,   sign * 2,  riseSign * 2,  sign * .5, 1, 1),
+        finalPose(),
+        finalPose()
+      ];
+
+      const normX = Math.max(0, Math.min(1, (t.x + 250) / 500));
+      const normY = Math.max(0, Math.min(1, (112 - t.y) / 224));
+      const jitter = ((t.index * 23) % 11) * 10;
+      t.animDelay = Math.round(20 + normX * 480 + normY * 140 + jitter);
+      t.animDuration = dur;
+      t.frames = compileExposureSheet(anchors, dur, t.index + 3, grain);
+      maxFinish = Math.max(maxFinish, t.animDelay + dur);
+    }
+    ASSEMBLY_END = maxFinish + 40;
+  }
+
+  function sampleFrames(frames, localT) {
+    for (let i = frames.length - 1; i >= 0; i--) {
+      if (localT >= frames[i].t) return frames[i];
+    }
+    return frames[0];
+  }
+
+  function clearBoxAnimations() {
+    for (const a of captionAnimations) a.cancel();
+    captionAnimations = [];
+  }
+
+  function startAssembly() {
+    clearBoxAnimations();
+    elapsed = 0;
+    if (reducedMotion.matches || !fx) {
+      assemblyDone = true;
+      settleStart = performance.now();
+      paint();
+      return;
+    }
+    initAssemblyFrames();
+    assemblyStart = performance.now();
+    settleStart = assemblyStart + ASSEMBLY_END;
+    assemblyDone = false;
+    lastPaint = 0;
+
+    const { P, finalPose, animateExposure } = fx;
+    const capDelay = Math.max(580, ASSEMBLY_END - 420);
+    captionAnimations.push(
+      animateExposure(caption, [
+        P(0, 0, 10, -2.4, 0, .94), P(.22, 0, 10, -2.4, 0, .94),
+        P(.48, 0, -2, .85, .95, 1.02), P(.72, 0, 1, -.3, 1), finalPose()
+      ], 380, capDelay, 31, 44),
+      animateExposure(hint, [
+        P(0, 0, 6, 0, 0), P(.35, 0, 2, 0, .82), finalPose()
+      ], 320, capDelay + 110, 37, 44)
+    );
+
+    schedule();
+  }
+
+  function syncCanvasSize() {
+    const stageW = sculpture.clientWidth;
+    const stageH = sculpture.clientHeight;
+    if (!stageW || !stageH) return;
+    width = stageW;
+    height = stageH;
+    bleedX = Math.max(96, Math.round(stageW * .26));
+    bleedY = Math.max(105, Math.round(stageH * .56));
+    scale = Math.min((width - 30) / 570, (height - 25) / 253, 1.06);
+    ratio = Math.min(devicePixelRatio || 1, 2);
+    canvas.style.left = -bleedX + 'px';
+    canvas.style.top = -bleedY + 'px';
+    canvas.style.width = (width + bleedX * 2) + 'px';
+    canvas.style.height = (height + bleedY * 2) + 'px';
+    canvas.width = Math.round((width + bleedX * 2) * ratio);
+    canvas.height = Math.round((height + bleedY * 2) * ratio);
+    sculpture.querySelector('.merge-fallback').hidden = true;
+    initAssemblyFrames();
+    paint();
+    if (active >= 0) positionPeek();
+    schedule();
+  }
+
+  function paint(now = performance.now()) {
+    if (!width || !height) return;
+    const reduce = reducedMotion.matches;
+    const dark = root.dataset.theme === 'dark';
+    const animT = (!reduce && !assemblyDone) ? now - assemblyStart : ASSEMBLY_END;
+    if (!assemblyDone && animT >= ASSEMBLY_END) {
+      assemblyDone = true;
+      settleStart = now;
+    }
+
+    context.setTransform(ratio, 0, 0, ratio, bleedX * ratio, bleedY * ratio);
+    context.clearRect(-bleedX, -bleedY, width + bleedX * 2, height + bleedY * 2);
+
+    const floorFade = (reduce || assemblyDone) ? 1 : Math.min(1, animT / 950);
+    const floorY = height * .49 + 112 * scale;
+    context.save();
+    context.translate(width * .5, floorY);
+    context.scale(1, .055);
+    const shadow = context.createRadialGradient(0, 0, 0, 0, 0, 218 * scale);
+    shadow.addColorStop(0, dark ? `rgba(241, 240, 235, ${0.15 * floorFade})` : `rgba(21, 21, 20, ${0.17 * floorFade})`);
+    shadow.addColorStop(1, dark ? 'rgba(241, 240, 235, 0)' : 'rgba(21, 21, 20, 0)');
+    context.fillStyle = shadow;
+    context.fillRect(-218 * scale, -218 * scale, 436 * scale, 436 * scale);
+    context.restore();
+
+    const idleMix = (reduce || !assemblyDone) ? 0 : Math.min(1, Math.max(0, (now - settleStart) / 650));
+    const focus = tiles[active];
+    for (const tile of tiles) {
+      let ax = 0, ay = 0, ar = 0, alpha = 1, asx = 1, asy = 1;
+      if (!reduce && !assemblyDone && tile.frames) {
+        const dur = tile.animDuration || 1450;
+        const localT = animT - (tile.animDelay || 0);
+        if (localT < 0) continue;
+        if (localT < dur) {
+          const f = sampleFrames(tile.frames, localT);
+          ax = f.x; ay = f.y; ar = f.r * Math.PI / 180; alpha = f.a; asx = f.sx; asy = f.sy;
+          if (alpha <= .01) continue;
+        }
+      }
+
+      const selected = tile.index === active;
+      const arrived = tile.index === requests.length;
+      const lift = selected ? 1 : 0;
+      tile.lift = reduce ? lift : tile.lift + (lift - tile.lift) * .32;
+      const dx = focus ? tile.x - focus.x : 0;
+      const dy = focus ? tile.y - focus.y : 0;
+      const distance = Math.hypot(dx, dy);
+      const spread = distance > 0 && distance < 39 ? (1 - distance / 39) * .045 * focus.lift : 0;
+      const shiftX = idleMix ? (Math.sin(elapsed * .00082 + tile.phase) * .61 + dx * spread) * idleMix : 0;
+      const shiftY = idleMix ? (Math.cos(elapsed * .00066 + tile.phase * .73) * .47 + dy * spread - tile.lift * 1.35) * idleMix : 0;
+
+      tile.drawX = width * .5 + (tile.x + ax + shiftX) * scale;
+      tile.drawY = height * .49 + (tile.y + ay + shiftY) * scale;
+      const half = ((tile.half || 7.95) + tile.lift * .32) * scale;
+
+      context.save();
+      context.globalAlpha = alpha;
+      context.translate(tile.drawX, tile.drawY);
+      if (ar) context.rotate(ar);
+      if (asx !== 1 || asy !== 1) context.scale(asx, asy);
+
+      if (selected || arrived) {
+        context.fillStyle = dark ? '#ffffff' : '#0b0b0a';
+      } else {
+        const l1 = dark ? 90 - (tile.shade - 13) * 1.1 : tile.shade + 6;
+        const l2 = dark ? 74 - (tile.shade - 13) * 1.1 : tile.shade - 6;
+        const gradient = context.createLinearGradient(-half, -half, half, half);
+        gradient.addColorStop(0, `hsl(40 6% ${l1}%)`);
+        gradient.addColorStop(1, `hsl(40 6% ${l2}%)`);
+        context.fillStyle = gradient;
+      }
+
+      context.beginPath();
+      context.roundRect(-half, -half, half * 2, half * 2, half * .25);
+      context.fill();
+
+      if (selected) {
+        context.lineWidth = Math.max(1.2, 1.5 * scale);
+        context.strokeStyle = dark ? '#111110' : '#ffffff';
+        context.stroke();
+      }
+      context.restore();
+    }
+  }
+
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(drawFrame);
+  }
+
+  function drawFrame(now) {
+    frame = 0;
+    const sourceActive = !root.querySelector('#readme-source').hidden;
+    const assembling = !reducedMotion.matches && !assemblyDone && !document.hidden && sourceActive;
+    const moving = visible && !document.hidden && !reducedMotion.matches && sourceActive;
+    if (assembling) {
+      lastPaint = now;
+      paint(now);
+      schedule();
+      return;
+    }
+    if (!moving || now - lastPaint >= 1000 / 30) {
+      if (moving && lastPaint) elapsed += Math.min(70, now - lastPaint);
+      lastPaint = moving ? now : 0;
+      paint(now);
+    }
+    if (moving) schedule();
+  }
+
+  function positionPeek() {
+    const tile = tiles[active];
+    if (!tile) return;
+    const x = tile.drawX;
+    const y = tile.drawY;
+    const cardWidth = peek.offsetWidth;
+    const cardHeight = peek.offsetHeight;
+    const gap = Math.max(4, 9 * scale);
+    let left = x + gap;
+    let top = y - cardHeight * .5;
+    if (left + cardWidth > width - 3) left = x - cardWidth - gap;
+    if (left < 3) {
+      left = Math.max(3, Math.min(width - cardWidth - 3, x - cardWidth * .5));
+      top = y < height * .5 ? y + gap : y - cardHeight - gap;
+    }
+    top = Math.max(-4, Math.min(height - cardHeight + 4, top));
+    peek.style.transform = `translate(${Math.round(left)}px,${Math.round(top)}px)`;
+  }
+
+  function show(index) {
+    clearTimeout(closeTimer);
+    if (active === index || !requests[index]) return;
+    active = index;
+    const [repo, number, title] = requests[index];
+    const starText = root._formatStars?.(root._repoStars?.[repo]) || '';
+    if (starText) {
+      const starWrap = document.createElement('span');
+      starWrap.className = 'peek-stars';
+      starWrap.innerHTML = '<svg class="gh-star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg>';
+      starWrap.append(starText);
+      peekMeta.replaceChildren(repo + ' · ', starWrap, ' · #' + number);
+    } else {
+      peekMeta.textContent = `${repo} #${number}`;
+    }
+    peekTitle.textContent = title;
+    peek.href = 'https://github.com/' + repo + '/pull/' + number;
+    peek.hidden = false;
+    sculpture.setAttribute('aria-expanded', 'true');
+    positionPeek();
+    schedule();
+  }
+
+  function close() {
+    clearTimeout(closeTimer);
+    active = -1;
+    pinned = false;
+    peek.hidden = true;
+    sculpture.setAttribute('aria-expanded', 'false');
+    schedule();
+  }
+
+  function closeSoon() {
+    clearTimeout(closeTimer);
+    if (!pinned && document.activeElement !== peek) closeTimer = setTimeout(close, 180);
+  }
+
+  function pick(event) {
+    const rect = sculpture.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    let best = -1;
+    let distance = Infinity;
+    for (const tile of tiles) {
+      if (tile.index >= requests.length) continue;
+      const dx = Math.abs(x - (width * .5 + tile.x * scale));
+      const dy = Math.abs(y - (height * .49 + tile.y * scale));
+      const radius = (event.pointerType === 'touch' ? 12 : (tile.half || 7.95) + .55) * scale;
+      if (dx > radius || dy > radius || dx * dx + dy * dy >= distance) continue;
+      distance = dx * dx + dy * dy;
+      best = tile.index;
+    }
+    return best;
+  }
+
+  sculpture.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch' || document.activeElement === peek) return;
+    pinned = false;
+    const index = pick(event);
+    if (index < 0) closeSoon();
+    else show(index);
+  });
+  stage.addEventListener('pointerleave', closeSoon);
+  peek.addEventListener('pointerenter', () => clearTimeout(closeTimer));
+  peek.addEventListener('pointerleave', closeSoon);
+  document.documentElement.addEventListener('pointerleave', closeSoon);
+  root.addEventListener('portfolio:themechange', schedule);
+  root.addEventListener('portfolio:pagechange', event => {
+    if (event.detail?.page === '/open-source') {
+      syncCanvasSize();
+      startAssembly();
+    } else {
+      clearBoxAnimations();
+      assemblyDone = true;
+    }
+  });
+  peek.addEventListener('focus', () => clearTimeout(closeTimer));
+  stage.addEventListener('focusout', event => {
+    if (event.relatedTarget && !stage.contains(event.relatedTarget)) close();
+  });
+  sculpture.addEventListener('click', event => {
+    const index = event.detail ? pick(event) : active < 0 ? requests.length - 1 : active;
+    if (index < 0) return close();
+    pinned = true;
+    show(index);
+  });
+  sculpture.addEventListener('keydown', event => {
+    const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    pinned = true;
+    show(active < 0 ? requests.length - 1 : (active + step + requests.length) % requests.length);
+  });
+  document.addEventListener('pointerdown', event => {
+    if (!stage.contains(event.target) && active >= 0) close();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || peek.hidden) return;
+    if (document.activeElement === peek) sculpture.focus({ preventScroll: true });
+    close();
+  });
+
+  new ResizeObserver(syncCanvasSize).observe(stage);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    schedule();
+  }).observe(stage);
+  reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches) clearBoxAnimations();
+    schedule();
+  });
+  document.addEventListener('visibilitychange', schedule);
+
+  if (!root.querySelector('#readme-source').hidden) {
+    syncCanvasSize();
+    if (window.__onPortfolioIntroDone) window.__onPortfolioIntroDone(startAssembly);
+    else startAssembly();
+  }
+})();
+</script>
+<script src="/sidebar-worlds.js" defer></script>
+</body>
+</html>
