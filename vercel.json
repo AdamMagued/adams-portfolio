@@ -3,11 +3,11 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/open-source", "destination": "/index.html" },
-    { "source": "/university-projects", "destination": "/index.html" },
-    { "source": "/internships", "destination": "/index.html" },
-    { "source": "/about", "destination": "/index.html" },
-    { "source": "/resume", "destination": "/index.html" },
+    { "source": "/open-source", "destination": "/" },
+    { "source": "/university-projects", "destination": "/" },
+    { "source": "/internships", "destination": "/" },
+    { "source": "/about", "destination": "/" },
+    { "source": "/resume", "destination": "/" },
     { "source": "/resume.pdf", "destination": "/Adam_Magued_Resume.pdf" }
   ]
 }
