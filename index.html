@@ -56,10 +56,21 @@ try {
   }
 
   const lines = ['loading some things', 'i hope it loads', "it's vercel i promise"];
+  const STEP_MS = 3000;
+  const MIN_DURATION = 2200;
+  const MIN_STAGE_HOLD = 2000;
+  const MAX_DURATION = 10000;
   let stageIdx = 0;
+  let stageChangedAt = performance.now();
+  let pageReady = document.readyState === 'complete';
   let raf = 0;
-  const tStart = performance.now();
-  const DURATION = 3000;
+  const tStart = stageChangedAt;
+
+  if (!pageReady) {
+    window.addEventListener('load', () => {
+      pageReady = true;
+    }, { once: true });
+  }
 
   const h = n => {
     const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
@@ -156,16 +167,18 @@ try {
 
   function tick(now) {
     const elapsed = now - tStart;
-    const nextIdx = elapsed < 1000 ? 0 : elapsed < 2000 ? 1 : 2;
+    const nextIdx = Math.min(lines.length - 1, Math.floor(elapsed / STEP_MS));
     if (nextIdx !== stageIdx) {
       stageIdx = nextIdx;
+      stageChangedAt = now;
       copyEl.classList.remove('is-swapping');
       void copyEl.offsetWidth;
       copyEl.textContent = lines[nextIdx];
       copyEl.classList.add('is-swapping');
     }
     drawLassoKnot(now * 0.001);
-    if (elapsed >= DURATION) {
+    const stageHeldLongEnough = stageIdx === 0 || (now - stageChangedAt >= MIN_STAGE_HOLD);
+    if ((pageReady && elapsed >= MIN_DURATION && stageHeldLongEnough) || elapsed >= MAX_DURATION) {
       finishIntro();
       return;
     }
