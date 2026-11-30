@@ -2,3 +2,4 @@
 .github-public-cache.json
 .arcade-leaderboard.json
 .vercel
+.env*
